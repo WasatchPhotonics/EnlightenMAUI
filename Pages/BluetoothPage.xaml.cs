@@ -33,7 +33,7 @@ public partial class BluetoothPage : ContentPage
 
     // the BluetoothViewModel has raised a "notifyUser" event, so display it
     async void notifyUserAsync(string title, string message, string button) =>
-        await DisplayAlert(title, message, button);
+        await DisplayAlertAsync(title, message, button);
 
     // This currently comes up on the SECOND visit to the page, not the first,
     // but otherwise works. Use different Event? Add to About? Call from ctor and
@@ -45,7 +45,7 @@ public partial class BluetoothPage : ContentPage
         if (!bvm.bluetoothEnabled)
         {
             logger.debug("BluetoothPage.onAppearingAsync: prompting");
-            var confirmed = await DisplayAlert(
+            var confirmed = await DisplayAlertAsync(
                 "Bluetooth",
                 "ENLIGHTEN requires Bluetooth® LE to communicate with the spectrometer. Turn it on automatically?",
                 "Yes",

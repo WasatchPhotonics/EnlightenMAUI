@@ -398,7 +398,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
             if (!success)
             {
                 logger.error("BVM.doScanAsync: can't obtain Location permission");
-                notifyUser("Permissions", "Can't obtain Location permission", "Ok");
+                notifyUser("Permissions", "Can't obtain Location permission. Bluetooth will not function without Location turned on", "Ok");
                 return false;
             }
             logger.debug("BVM.doScanAsync: all permissions granted");
@@ -474,8 +474,42 @@ public class BluetoothViewModel : INotifyPropertyChanged
 
         status = await Permissions.RequestAsync<Permissions.StorageRead>();
         if (status != PermissionStatus.Granted)
-
             logger.debug("ENLIGHTEN requires StorageRead permission to load spectra.");
+
+        try
+        {
+            Location location = await Geolocation.Default.GetLastKnownLocationAsync();
+            if (location == null)
+            {
+                logger.debug($"Location poke failed to return");
+                return false;
+            }
+
+        }
+        catch (Exception fnsEx)
+        {
+            // Handle not supported on device exception
+            logger.debug($"Location poke failed with exception {fnsEx.Message}");
+            return false;
+        }
+        logger.debug("Location poke succeeded");
+        /*
+        catch (FeatureNotEnabledException fneEx)
+        {
+            // Handle not enabled on device exception
+            return false;
+        }
+        catch (PermissionException pEx)
+        {
+            // Handle permission exception
+            return false;
+        }
+        catch (Exception ex)
+        {
+            // Unable to get location
+            return false;
+        }
+        */
 
         /*
         try
