@@ -1051,7 +1051,7 @@ internal class PlatformUtil
         }
 
         var npPix = np.arange(numPixelPadded);
-        var npResH = np.zeros(numPixelPadded, numPixelPadded);
+        var npResH = np.zeros(new int[] { numPixelPadded, numPixelPadded });
         foreach (var row in npPix)
         {
             int rowN = (int)row;
@@ -1116,7 +1116,9 @@ internal class PlatformUtil
             npSDP = spectrumDeconvPadded * fullSum;
             for (int j = 0; j < npSDP.size; ++j)
             {
-                if (npSDP[j] < epsilon)
+                double currVal = (double)npSDP[j].GetValue(j);
+
+                if (currVal < epsilon)
                     npSDP[j] = epsilon;
             }
 
@@ -1125,7 +1127,7 @@ internal class PlatformUtil
 
         double[] spectrumDeconv = new double[spectrum.Length];
         for (int i = 0; i < spectrum.Length; ++i)
-            spectrumDeconv[i] = npSDP[i + padPixels];
+            spectrumDeconv[i] = (double)npSDP.GetValue(i + padPixels);
 
         logger.info("decon complete");
 

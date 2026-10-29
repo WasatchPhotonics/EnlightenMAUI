@@ -128,22 +128,23 @@
 
 	<ItemGroup>
 		<PackageReference Include="Accord.Statistics" Version="3.8.0" />
-		<PackageReference Include="CommunityToolkit.Maui" Version="14.0.0" />
-		<PackageReference Include="CommunityToolkit.Maui.Core" Version="14.0.0" />
-		<PackageReference Include="CSparse" Version="4.3.0" />
-		<PackageReference Include="LibUsbDotNet" Version="2.2.75" />
+		<PackageReference Include="CommunityToolkit.Maui" Version="15.0.1" />
+		<PackageReference Include="CommunityToolkit.Maui.Core" Version="15.0.1" />
+		<PackageReference Include="CSparse" Version="4.4.1" />
+		<PackageReference Include="LibUsbDotNet" Version="3.0.224" />
 		<PackageReference Include="MathNet.Numerics" Version="5.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.3" />
-		<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.40" />
-		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.40" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.3" />
-		<PackageReference Include="Microsoft.ML" Version="5.0.0" />
-		<PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.24.1" />
-		<PackageReference Include="Microsoft.ML.OnnxTransformer" Version="5.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+		<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.120" />
+		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.120" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.14" />
+		<PackageReference Include="Microsoft.ML" Version="5.0.1" />
+		<PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.31.1" />
+		<PackageReference Include="Microsoft.ML.OnnxTransformer" Version="5.0.1" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="Numpy" Version="3.11.1.35" />
-		<PackageReference Include="NumSharp" Version="0.30.0" />
-		<PackageReference Include="Plugin.BLE" Version="3.2.0" />
+		<PackageReference Include="NumSharp" Version="0.70.0" />
+		<PackageReference Include="Plugin.BLE" Version="3.2.1" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
 		<PackageReference Include="Telerik.UI.for.Maui" Version="13.0.0" />
 	</ItemGroup>
 
@@ -214,10 +215,10 @@
 	</ItemGroup>
 
 	<ItemGroup Condition="Exists('..\EMAUIHelpers\models')">
-	  <MauiAsset Include="..\EMAUIHelpers\models\DALAI-0526\DALAI-0526.onnx" Link="Processing\ml\DALAI-0526.onnx">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  <MauiAsset Include="..\EMAUIHelpers\models\XD-0526\XD-0526.json" Link="Processing\ml\XD-0526.json">
+		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </MauiAsset>
-	  <MauiAsset Include="..\EMAUIHelpers\models\DALAI-0526\DALAI-0526.json" Link="Processing\ml\DALAI-0526.json">
+      <MauiAsset Include="..\EMAUIHelpers\models\XD-0526\XD-0526.onnx" Link="Processing\ml\XD-0526.onnx">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </MauiAsset>
 	</ItemGroup>
@@ -464,6 +465,7 @@
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </MauiAsset>
 	</ItemGroup>
+
 
 	<ProjectExtensions><VisualStudio><UserProperties XamarinHotReloadDebuggerTimeoutExceptionEnlightenMAUIHideInfoBar="True" /></VisualStudio></ProjectExtensions>
 

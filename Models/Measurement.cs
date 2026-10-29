@@ -736,8 +736,8 @@ public class Measurement : INotifyPropertyChanged
         sw.WriteLine("Laser Wavelength, {0}", spec.eeprom.laserExcitationWavelengthNMFloat);
         sw.WriteLine("Timestamp, {0}", timestamp.ToString("dd/MM/yyyy HH:mm:ss.fff"));
         sw.WriteLine("Library Used, {0}", libraryUsed);
-        sw.WriteLine("DalaiRamanID.DALAI Enabled, {0}", spec.measurement.processingMethod.Length > 0);
-        sw.WriteLine("DalaiRamanID.DALAI Model, {0}", spec.measurement.processingMethod);
+        sw.WriteLine("XDRamanID.XD Enabled, {0}", spec.measurement.processingMethod.Length > 0);
+        sw.WriteLine("XDRamanID.XD Model, {0}", spec.measurement.processingMethod);
         if (spec.measurement.declaredScore.HasValue)
         {
             if (spec.measurement.declaredMatch.Length > 0)

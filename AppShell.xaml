@@ -32,15 +32,15 @@
             <ShellContent x:Name="BluetoothTab"  ContentTemplate="{DataTemplate local:BluetoothPage}" Route="BluetoothPage"/>
         </Tab>
         <!-- Scope -->
-        <Tab Title="Spectra" IsEnabled="{Binding specConnected}" Icon="Images/spectra_icon.png">
+        <Tab Title="Collect" IsEnabled="{Binding specConnected}" Icon="Images/spectra_icon.png">
             <ShellContent x:Name="ScopeTab"  ContentTemplate="{DataTemplate local:ScopePage}" Route="ScopePage"/>
         </Tab>
 
-        <Tab Title="Analysis" Icon="Images/analysis_icon.png" IsEnabled="{Binding specConnected}">
+        <Tab Title="Data" Icon="Images/analysis_icon.png" IsEnabled="{Binding specConnected}">
             <ShellContent x:Name="AnalysisTab" ContentTemplate="{DataTemplate local:AnalysisPage}" Route="AnalysisPage"/>
         </Tab>
         <!-- Application Settings -->
-        <Tab Title="Configuration" IsEnabled="{Binding specConnected}" Icon="Images/ico_gear.png">
+        <Tab Title="Config" IsEnabled="{Binding specConnected}" Icon="Images/ico_gear.png">
             <ShellContent x:Name="SettingsTab" ContentTemplate="{DataTemplate local:SettingsPage}" Route="SettingsPage"/>
         </Tab>
         <!-- Hardware -->

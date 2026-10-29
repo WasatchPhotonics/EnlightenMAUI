@@ -194,7 +194,7 @@
                             <Label Grid.Row="4" VerticalOptions="Center" Grid.Column="0" Text="Auto-Raman Mode" TextColor="#eee" />
 
                             <Switch Grid.Row="5" VerticalOptions="Center" Grid.Column="1" IsEnabled="{Binding advancedModeEnabled}" Style="{StaticResource SwitchStyle}" IsToggled="{Binding useBackgroundRemoval}" />
-                            <Label Grid.Row="5" VerticalOptions="Center" Grid.Column="0" Text="DALAI" TextColor="#eee" />
+                            <Label Grid.Row="5" VerticalOptions="Center" Grid.Column="0" Text="XD Enabled" TextColor="#eee" />
 
                             <Switch Grid.Row="6" VerticalOptions="Center" Grid.Column="1" IsEnabled="{Binding advancedModeEnabled}" Style="{StaticResource SwitchStyle}" IsToggled="{Binding performMatch}" />
                             <Label Grid.Row="6" VerticalOptions="Center" Grid.Column="0" Text="Library Matching" TextColor="#eee" />
