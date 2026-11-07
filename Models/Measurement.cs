@@ -1,6 +1,7 @@
 ﻿// using Bumptech.Glide.Util;
 using EnlightenMAUI.Platforms;
 using System.ComponentModel;
+using System.Diagnostics.Metrics;
 using System.Text;
 
 namespace EnlightenMAUI.Models;
@@ -489,7 +490,7 @@ public class Measurement : INotifyPropertyChanged
 
         var serialNumber = spec is null ? "sim" : spec.eeprom.serialNumber;
         measurementID = string.Format("{0}-{1}",
-            timestamp.ToString("yyyyMMdd-HHmmss-ffffff"),
+            timestamp.ToString("yyyyMMdd-HHmmss"),
             serialNumber);
         filename = string.Format("{0}-{1}-{2}.csv",
             timestamp.ToString("yyyyMMdd-HHmmss"),
@@ -616,6 +617,61 @@ public class Measurement : INotifyPropertyChanged
         logger.debug($"Measurement.saveAsync: done");
         return true;
     }
+
+
+    public async Task<bool> renameSpectrum(string newName)
+    {
+        string newFileName = string.Format("{0}-{1}.csv",
+            newName,
+            specCount.ToString("0000"));
+
+        logger.debug("Measurement.renameSpectrum: starting");
+
+        Settings settings = Settings.getInstance();
+        string savePath = settings.getAutoSavePath();
+
+        if (savePath == null)
+        {
+            logger.error("saveAsync: can't get savePath");
+            return false;
+        }
+
+        string tempPath = Path.Join(savePath, newFileName);
+
+        if (pathname != null && tempPath == pathname)
+        {
+            logger.debug($"Measurement.saveAsync: already saved as ({pathname})");
+            return true;
+        }
+
+        LocalArchive ul = LocalArchive.getInstance();
+        string oldPath = pathname;
+        filename = newFileName;
+        pathname = Path.Join(savePath, filename);
+        ul.removeSpectrum(this);
+        ul.addSpectrum(this, PlatformUtil.getFileName(filename));
+
+        if (oldPath != null)
+        {
+            logger.debug("Spectrum already saved at {0} so just moving to {1}", oldPath, pathname);
+            System.IO.File.Move(oldPath, pathname);
+        }
+        else
+        {
+            logger.debug("Writing out spectrum as {0}", pathname);
+            using (StreamWriter sw = new StreamWriter(pathname))
+            {
+                if (spec != null)
+                    writeMetadata(sw);
+                sw.WriteLine();
+                writeSpectra(sw, false);
+            }
+        }
+
+        logger.debug($"Measurement.renameSpectrum: done");
+        return true;
+    }
+
 
     public async Task<bool> saveAsync(string overrideName, bool forceWrite = false, Dictionary<string, string> forcedMetadata = null)
     {

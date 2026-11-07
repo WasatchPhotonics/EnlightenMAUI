@@ -79,6 +79,24 @@
 
                 <Label HorizontalOptions="Center" IsVisible="{Binding noMatchYet}" Text="{Binding matchString}" TextColor="#ddd" FontSize="24" />
 
+                <Grid HorizontalOptions="Fill"
+                           Margin="20,3,20,3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Entry Grid.Column="0" Text="{Binding spectrumID}" 
+                           x:Name="specIDEntry"
+                           HorizontalOptions="Fill"
+                           HorizontalTextAlignment="Center"
+                           Focused="specIDEntry_Focused"
+                           FontSize="16"
+                   Background="#333"
+                   TextColor="#eee"/>
+                    <Button Grid.Column="1" FontSize="14" Margin="2" Text="Rename" IsEnabled="{Binding IDUnsaved}" Command="{Binding renameCmd}"/>
+                </Grid>
+
                 <VerticalStackLayout IsVisible="{Binding matchFound}" Margin="10,5,10,0" HorizontalOptions="Center">
 
                     <HorizontalStackLayout HorizontalOptions="FillAndExpand">

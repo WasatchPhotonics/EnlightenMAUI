@@ -62,6 +62,7 @@ namespace EnlightenMAUI.ViewModels
             importCmd = new Command(() => { _ = ImportLibrary(); });
             exportCmd = new Command(() => { _ = ExportLibrary(); });
             saveCmd = new Command(() => { _ = doSave(); });
+            renameCmd = new Command(() => { _ = RenameSpectrum(); });
             addCmd = new Command(() => { _ = doAdd(); });
             correctionCmd = new Command(() => { _ = changeCorrection(); });
             retryCmd = new Command(() => { _ = triggerReanalyze(); });
@@ -109,6 +110,8 @@ namespace EnlightenMAUI.ViewModels
             shareCmd = new Command(() => { _ = ShareSpectrum(); });
             importCmd = new Command(() => { _ = ImportLibrary(); });
             exportCmd = new Command(() => { _ = ExportLibrary(); });
+            saveCmd = new Command(() => { _ = doSave(); });
+            renameCmd = new Command(() => { _ = RenameSpectrum(); });
             addCmd = new Command(() => { _ = doAdd(); });
             correctionCmd = new Command(() => { _ = changeCorrection(); });
             retryCmd = new Command(() => { _ = triggerReanalyze(); });
@@ -135,6 +138,7 @@ namespace EnlightenMAUI.ViewModels
         public Command shareCmd { get; private set; }
         public Command addCmd { get; private set; }
         public Command saveCmd { get; private set; }
+        public Command renameCmd { get; private set; }
         public Command correctionCmd { get; private set; }
         public Command exportCmd { get; private set; }
         public Command importCmd { get; private set; }
@@ -367,6 +371,8 @@ namespace EnlightenMAUI.ViewModels
             matchString = instance.matchString;
             scoreString = instance.scoreString;
             spectrumLabel = instance.spectrumLabel;
+            savedID = instance.savedID;
+            spectrumID = instance.spectrumID;
             _matchFound = instance.matchFound;
             _compLibrary = instance.compLibrary;
             libraryReady = instance.libraryReady;
@@ -573,6 +579,14 @@ namespace EnlightenMAUI.ViewModels
             }
         }
 
+        async Task RenameSpectrum()
+        {
+            // do the actual work to change file if needed, and then reset values...
+
+            savedID = spectrumID;
+            await lastMeas.renameSpectrum(spectrumID);
+            IDUnsaved = false;
+        }
 
         private async void ExportPopup_Closed(object sender, EventArgs e)
         {
@@ -676,8 +690,11 @@ namespace EnlightenMAUI.ViewModels
         {
             bool usingRemovalAxis = (spec.measurement.dark != null || spec.autoDarkEnabled || spec.autoRamanEnabled);
             if (sample != null)
-            spectrumLabel = $"Spectrum {sample.specCount}";
-
+            {
+                spectrumLabel = $"Spectrum {sample.specCount}";
+                savedID = sample.measurementID;
+                spectrumID = savedID;
+            }
             double scaleFactor = 1;
 
             lastMeas = sample;
@@ -967,6 +984,42 @@ namespace EnlightenMAUI.ViewModels
             }
         }
         string _spectrumLabel = "Spectrum 0";
+
+        public bool IDUnsaved
+
+        {
+            get { return _IDUnsaved; }
+            set
+            {
+                _IDUnsaved = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IDUnsaved)));
+            }
+        }
+        bool _IDUnsaved = false;
+
+        public string spectrumID
+        {
+            get
+            {
+                return _spectrumID;
+            }
+            set
+            {
+                _spectrumID = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(spectrumID)));
+                if (_spectrumID != savedID)
+                {
+                    IDUnsaved = true;
+                }
+                else
+                {
+                    IDUnsaved = false;
+                }
+            }
+        }
+        string _spectrumID = "Spectrum 0";
+        string savedID = "";
+
 
         ////////////////////////////////////////////////////////////////////////
         // X-Axis

@@ -116,7 +116,7 @@ public class ScopeViewModel : INotifyPropertyChanged
 
         if (settings.initialized)
         {
-            if (settings.specCount > 0)
+            if (settings.specCount >= 0)
                 spec.measurement.specCount = settings.specCount;
         }
 
@@ -214,7 +214,7 @@ public class ScopeViewModel : INotifyPropertyChanged
 
     private void Settings_ConfigLoaded(object sender, Settings e)
     {
-        if (settings.specCount > 0) 
+        if (settings.specCount >= 0) 
         spec.measurement.specCount = settings.specCount;
     }
 
