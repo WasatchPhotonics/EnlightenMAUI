@@ -124,11 +124,13 @@ namespace EnlightenMAUI.Models
             return await parseStream(stream);
         }
 
-        public async Task<bool> parseStream(Stream stream, bool strictHeaders = false, string tag = null)
+        public async Task<bool> parseStream(Stream stream, bool strictHeaders = false, string tag = null, bool ignoreVignette = false)
         {
             this.strictHeaders = strictHeaders;
             state = "READING_METADATA";
             string line;
+            if (ignoreVignette)
+                vignetteStart = 0;
 
             if (tag != null)
                 logger.info("starting read for {0}", tag);
@@ -206,6 +208,9 @@ namespace EnlightenMAUI.Models
                     }
                     else if (state == "READING_DATA")
                     {
+                        if (tag == "BEO.csv")
+                            logger.info("spot");
+
                         readValues(tok);
                     }
                     else
@@ -653,6 +658,10 @@ namespace EnlightenMAUI.Models
             await libraryLoader;
 
             logger.debug("Library.findMatch: library is loaded");
+
+            await userLoader;
+
+            logger.debug("Library.findMatch: user library is loaded");
 
             Dictionary<string, double> scores = new Dictionary<string, double>();
             List<Task> matchTasks = new List<Task>();

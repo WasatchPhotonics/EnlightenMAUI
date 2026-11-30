@@ -70,6 +70,9 @@ public class BluetoothViewModel : INotifyPropertyChanged
     Spectrometer spec;
     Logger logger = Logger.getInstance();
 
+    public delegate void ToastNotification(string msg);
+    public event ToastNotification notifyToast;
+
     // so the ViewModel can float-up messages to the View for display
     public delegate void UserNotification(string title, string message, string button);
     public event UserNotification notifyUser;
@@ -77,6 +80,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
     public BluetoothViewModel()
     {
         logger.debug("BVM.ctor: start");
+        notifyToast += (string msg) => EnlightenMAUI.Common.Util.toast(msg);
 
         logger.debug("BVM.ctor: configuring BLE logger");
         Plugin.BLE.Abstractions.Trace.TraceImplementation = logger.ble;
@@ -743,7 +747,16 @@ public class BluetoothViewModel : INotifyPropertyChanged
             }
 
             if (!success)
+            {
+                buttonConnectEnabled = true;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(connectButtonBackgroundColor)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(buttonConnectText)));
+
+                logger.debug("BVM.doConnectAsync: done, failed");
+                notifyToast("Bluetooth® LE failed for unknown reasons. Try again");
+                
                 return logger.error($"BVM.doConnectAsync: failed connection to {bleDevice.name}");
+            }
 
             logger.info($"BVM.doConnectAsync: successfully connected to {bleDevice.name}");
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(connectButtonBackgroundColor)));

@@ -394,6 +394,20 @@ public class Settings : INotifyPropertyChanged
     // Authentication
     ////////////////////////////////////////////////////////////////////////
 
+    public string enteredPassword
+    {
+        get
+        {
+            return _enteredPassword;
+        }
+        set
+        {
+            _enteredPassword = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(enteredPassword)));
+        }
+    }
+    string _enteredPassword;
+
     // This exposes Production Quality Control (test/verification) operations
     // normally not exposed to the end-user.
     //

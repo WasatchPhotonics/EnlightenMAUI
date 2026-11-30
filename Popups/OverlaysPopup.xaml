@@ -5,9 +5,10 @@
              xmlns:local="clr-namespace:EnlightenMAUI"
              x:Class="EnlightenMAUI.Popups.OverlaysPopup"
              HorizontalOptions="Fill">
-    <Border BackgroundColor="#666" 
+
+    <Border BackgroundColor="#00000000"
             Stroke="Transparent"
-            Padding="2" 
+            Padding="0" 
             HorizontalOptions="Fill">
 
         <Border.StrokeShape>

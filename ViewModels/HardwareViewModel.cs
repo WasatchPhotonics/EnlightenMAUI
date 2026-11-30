@@ -56,12 +56,24 @@ public class HardwareViewModel : INotifyPropertyChanged
         }
 
         Spectrometer.NewConnection += handleNewSpectrometer;
+        spec.disconnectComplete += HardwareViewMoldel_disconnectComplete;
+    }
+
+
+    private void HardwareViewMoldel_disconnectComplete(object sender, Spectrometer e)
+    {
+        spec = null;
+        eeprom = null;
+        refresh();
     }
 
 
     private void refreshEEPROMFields()
     {
-        eepromFields = new ObservableCollection<ViewableSetting>(eeprom.viewableSettings);
+        if (eeprom != null)
+            eepromFields = new ObservableCollection<ViewableSetting>(eeprom.viewableSettings);
+        else
+            eepromFields.Clear();
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(eepromFields)));
     }
 
@@ -111,6 +123,8 @@ public class HardwareViewModel : INotifyPropertyChanged
     void handleNewSpectrometer(object sender, Spectrometer e)
     {
         spec = e;
+        eeprom = spec.eeprom;
+        spec.disconnectComplete += HardwareViewMoldel_disconnectComplete;
         refresh();
     }
 
@@ -131,6 +145,8 @@ public class HardwareViewModel : INotifyPropertyChanged
         {
             logger.debug($"HVM.refresh: refreshing BLE properties");
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(deviceName)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(serialNumber)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(fullModelName)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(softwareRevision)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(firmwareRevision)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(hardwareRevision)));

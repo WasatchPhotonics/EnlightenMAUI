@@ -7,9 +7,10 @@
              HorizontalOptions="Fill">
 
     <Grid Padding="0">
-        <Border  BackgroundColor="#666" 
-             Padding="2" 
-             HorizontalOptions="Fill">
+        <Border BackgroundColor="#00000000"
+            Stroke="Transparent"
+            Padding="0" 
+            HorizontalOptions="Fill">
 
             <Border.StrokeShape>
                 <RoundRectangle CornerRadius="10,10,10,10" />

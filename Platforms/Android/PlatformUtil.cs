@@ -530,6 +530,7 @@ internal class PlatformUtil
     async static Task findUserFilesDeeper(Java.IO.File folder, Spectrometer spec, Dictionary<string, Measurement> dict)
     {
         var libraryFiles = folder.ListFiles();
+        Regex csvReg = new Regex(@".*\.csv$");
 
         foreach (var libraryFile in libraryFiles)
         {
@@ -537,7 +538,7 @@ internal class PlatformUtil
             {
                 await findUserFilesDeeper(libraryFile, spec, dict);
             }
-            else
+            else if (csvReg.IsMatch(libraryFile.AbsolutePath))
             {
                 await addUserFile(libraryFile, spec, dict);
             }
@@ -1402,7 +1403,7 @@ internal class PlatformUtil
     {
         if (autoSavePath != null)
         {
-            logger.debug($"getAutoSavePath: returning previous {userLibraryPath}");
+            logger.debug($"getAutoSavePath: returning previous {autoSavePath}");
             return autoSavePath;
         }
 
@@ -1418,7 +1419,7 @@ internal class PlatformUtil
         }
 
         var today = DateTime.Now.ToString("yyyy-MM-dd");
-        var todayDir = Path.Join(docDir, today);
+        var todayDir = Path.Join(docDir, "Enlighten", today);
 
         if (!writeable(todayDir))
         {
@@ -1577,6 +1578,13 @@ internal class PlatformUtil
         else
         {
             var cacheDirs = Platform.AppContext.GetExternalFilesDirs(null);
+            
+            /*
+            string cachePath = Path.Join(AndrApp.Application.Context.GetExternalFilesDir(AndrOS.Environment.DirectoryDocuments).Path, "Enlighten");
+            Java.IO.File cacheFolder = new Java.IO.File(cachePath);
+            var cacheDirs = cacheFolder?.ListFiles();
+            */
+
             Java.IO.File libraryFolder = null;
 
             if (!skipSearch)
@@ -1633,7 +1641,7 @@ internal class PlatformUtil
                 {
                     try
                     {
-                        await loadCSV(libraryFile, originalRaws, library, strictParse: skipSearch);
+                        await loadCSV(libraryFile, originalRaws, library, strictParse: skipSearch, ignoreVignette: true);
                     }
                     catch (Exception e)
                     {
@@ -1710,7 +1718,7 @@ internal class PlatformUtil
         return libraryFolder;
     }
 
-    static async Task loadCSV(Java.IO.File file, Dictionary<string, double[]> originalRaws, Dictionary<string, Measurement> library, bool strictParse = false)
+    static async Task loadCSV(Java.IO.File file, Dictionary<string, double[]> originalRaws, Dictionary<string, Measurement> library, bool strictParse = false, bool ignoreVignette = false)
     {
         logger.info("start loading library file from {0}", file.AbsolutePath);
 
@@ -1719,7 +1727,7 @@ internal class PlatformUtil
         SimpleCSVParser parser = new SimpleCSVParser();
         Stream s = System.IO.File.OpenRead(file.AbsolutePath);
         StreamReader sr = new StreamReader(s);
-        await parser.parseStream(s, strictParse, tag: file.Name);
+        await parser.parseStream(s, strictParse, tag: file.Name, ignoreVignette: ignoreVignette);
 
         Measurement m = new Measurement();
         m.wavenumbers = parser.wavenumbers.ToArray();

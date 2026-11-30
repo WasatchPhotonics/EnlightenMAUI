@@ -11,10 +11,18 @@ namespace EnlightenMAUI.ViewModels
     public class ShellViewModel : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
+        Settings settings = Settings.getInstance();
+        const string UNLOCK_PASSWORD = "wasatch";
 
         public ShellViewModel()
         {
             Spectrometer.NewConnection += handleNewSpectrometer;
+            settings.PropertyChanged += Settings_PropertyChanged;
+        }
+
+        private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(passwordEntered)));
         }
 
         void handleNewSpectrometer(object sender, Spectrometer e)
@@ -34,6 +42,9 @@ namespace EnlightenMAUI.ViewModels
             }
         }
         bool _specConnected = false;
+
+        public bool passwordEntered => settings?.enteredPassword == UNLOCK_PASSWORD;
+
 
     }
 }

@@ -199,7 +199,7 @@ public class ScopeViewModel : INotifyPropertyChanged
             }
             */
 
-            Task.Run(() => findUserFiles());
+            //Task.Run(() => findUserFiles());
         }
 
         settings.checkHighLevel();
@@ -379,7 +379,7 @@ public class ScopeViewModel : INotifyPropertyChanged
                 Settings.getInstance().library = library;
             });
             library.LoadFinished += Library_LoadFinished;
-            findUserFiles();
+            //findUserFiles();
         }
 
         logger.debug("finished loading library in refresh");

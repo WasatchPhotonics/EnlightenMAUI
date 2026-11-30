@@ -99,19 +99,17 @@ namespace EnlightenMAUI.ViewModels
         {
             get
             {
-                return _enteredPassword;
+                return settings.enteredPassword;
             }
             set
             {
-                _enteredPassword = value;
-                _passwordCorrect = _enteredPassword == UNLOCK_PASSWORD;
+                settings.enteredPassword = value;
+                _passwordCorrect = settings.enteredPassword == UNLOCK_PASSWORD;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(enteredPassword)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(passwordCorrect)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(passwordIncorrect)));
             }
         }
-        string _enteredPassword;
-
 
         const string UNLOCK_PASSWORD = "wasatch";
         public bool passwordCorrect
@@ -160,7 +158,7 @@ namespace EnlightenMAUI.ViewModels
         public SettingsViewModel()
         {
             // the watchdog REALLY needs to be controlled by EEPROM, but this is a bandaid for testing
-            if (spec.laserState.payloadLength < 8)
+            if (spec != null && spec.laserState.payloadLength < 8)
                 laserWatchdogTimeoutSec = 254;
             else
                 laserWatchdogTimeoutSec = 300;
