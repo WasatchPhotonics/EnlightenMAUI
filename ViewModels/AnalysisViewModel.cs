@@ -427,7 +427,7 @@ namespace EnlightenMAUI.ViewModels
                 {
                     spec.measurement.filename = saveViewModel.saveName + ".csv";
                     spec.measurement.notes = saveViewModel.notes;
-                    library.addSampleToLibrary(saveViewModel.saveName, spec.measurement);
+                    spec.measurement = library.addSampleToLibrary(saveViewModel.saveName, spec.measurement);
                     var ok = await spec.measurement.saveAsync(true);
                     if (ok)
                     {

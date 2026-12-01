@@ -4,12 +4,17 @@
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="EnlightenMAUI.Popups.AddToLibraryPopup"
              xmlns:local="clr-namespace:EnlightenMAUI.Popups"
+               Padding="0"
+               BackgroundColor="Transparent"
+               Margin="7"
+               Background="Transparent"
+               
              HorizontalOptions="Fill">
 
-    <Grid Padding="0">
-        <Border BackgroundColor="#00000000"
+    <Grid Padding="0" HorizontalOptions="Fill">
+        <Border BackgroundColor="#666"
             Stroke="Transparent"
-            Padding="0" 
+            Padding="3" 
             HorizontalOptions="Fill">
 
             <Border.StrokeShape>
@@ -23,26 +28,27 @@
                 <Label HorizontalOptions="Center"
                    VerticalOptions="Center"
                    Margin="5"
-                    FontSize="14"
+                    FontSize="Medium"
                    Text="Compound Name"/>
                 <Entry x:Name="saveEntry"
                    HorizontalOptions="FillAndExpand"
                    Margin="5"
-                    FontSize="14"
-                   TextColor="Black"
+                    FontSize="Medium"
+                   Background="#666"
+                   TextColor="#eee"
                    VerticalOptions="Center"
                    MaxLength="50"
                    Text="{Binding saveName}"
                    Focused="saveEntry_Focused"/>
                 <Label HorizontalOptions="Center"
                    VerticalOptions="Center"
-                    FontSize="14"
+                    FontSize="Medium"
                    Margin="5"
                    Text="Notes"/>
                 <Editor x:Name="notes"
                    HorizontalOptions="FillAndExpand"
                     HeightRequest="60"
-                    FontSize="14"
+                    FontSize="Medium"
                    Margin="5"
                    TextColor="Black"
                    VerticalOptions="Center"
@@ -53,13 +59,13 @@
                         Margin="5"
                         JustifyContent="SpaceEvenly">
                     <Button VerticalOptions="Start"
-                        WidthRequest="55"
-                        FontSize="14"
+                        WidthRequest="75"
+                        FontSize="Medium"
                         Padding="5"
                         Text="Cancel"
                         Command="{Binding cancelCmd}"/>
-                    <Button WidthRequest="55"
-                        FontSize="14"
+                    <Button WidthRequest="75"
+                        FontSize="Medium"
                         VerticalOptions="Start"
                         Padding="5"
                         Text="Save"

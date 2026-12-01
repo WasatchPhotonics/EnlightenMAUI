@@ -474,7 +474,7 @@ namespace EnlightenMAUI.Models
 
         public abstract Task<Tuple<string, double>> findMatch(Measurement spectrum);
         public abstract Measurement getSample(string name);
-        public abstract void addSampleToLibrary(string name, Measurement sample);
+        public abstract Measurement addSampleToLibrary(string name, Measurement sample);
 
         protected void InvokeLoadFinished()
         {
@@ -570,7 +570,7 @@ namespace EnlightenMAUI.Models
                 return null;
         }
 
-        public override void addSampleToLibrary(string name, Measurement sample)
+        public override Measurement addSampleToLibrary(string name, Measurement sample)
         {
             Measurement adjusted = new Measurement();
             
@@ -590,6 +590,8 @@ namespace EnlightenMAUI.Models
             }
 
             library[name] = adjusted;
+            return adjusted;
+            //return sample;
         }
 
         async Task loadFiles(bool useAssets, string root, bool doDecon = true, string correctionFileName = "etalon_correction.json")
@@ -646,7 +648,7 @@ namespace EnlightenMAUI.Models
             m.raw = intensities.ToArray();
             m.excitationNM = 785;
 
-            addSampleToLibrary(sample, m);
+            m = addSampleToLibrary(sample, m);
             m.filename = sample + ".csv";
             await m.saveAsync(librarySave: true, forceWrite: true, forcedMetadata: metadata);
         }

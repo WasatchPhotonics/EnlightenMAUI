@@ -108,7 +108,7 @@
                 IsVisible="{Binding manualModeEnabled}" 
                 Grid.Row="2" 
                 Grid.Column="0" 
-                Margin="10, 0, 10, 0">
+                Margin="3">
 
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
@@ -160,13 +160,13 @@
                 <Button Text="Skip" FontSize="16" IsVisible="{Binding polyCorrectionStep}" Command="{Binding denyPSCmd}" WidthRequest="100" Grid.Row="1" Margin="10" Grid.Column="0"/>
                 <Button Text="Confirm" FontSize="16" IsVisible="{Binding polyCorrectionStep}" Command="{Binding confirmPSCmd}" WidthRequest="100" Grid.Row="1" Margin="10" Grid.Column="2"/>
 
-                <FlexLayout IsVisible="{Binding laserArmed}" Wrap="Wrap" Grid.ColumnSpan="3" AlignItems="Stretch"  VerticalOptions="Start" JustifyContent="SpaceBetween">
+                <FlexLayout IsVisible="{Binding laserArmed}" Wrap="NoWrap"  Grid.ColumnSpan="3" Margin="2" AlignItems="Stretch"  VerticalOptions="Fill" JustifyContent="SpaceBetween">
 
                     <!-- Laser -->
                     <ImageButton    Margin="2" 
                                 CornerRadius="30"
-                                WidthRequest="50"
-                                HeightRequest="50"
+                                WidthRequest="60"
+                                HeightRequest="60"
                                 Command="{Binding laserCmd}"
                                 Source="Images/laser.svg"
                                 BackgroundColor="{Binding laserButtonBackgroundColor}" />
@@ -175,8 +175,8 @@
                     <!-- Acquire -->
                     <ImageButton    Margin="2" 
                                 CornerRadius="30"
-                                WidthRequest="50"
-                                HeightRequest="50"
+                                WidthRequest="60"
+                                HeightRequest="60"
                                 Command="{Binding acquireCmd}"
                                 Source="Images/apeture.svg"
                                 BackgroundColor="{Binding acquireButtonBackgroundColor}" />
@@ -184,16 +184,16 @@
                     <!-- Dark -->
                     <ImageButton    Margin="2" 
                                 CornerRadius="30"
-                                WidthRequest="50"
-                                HeightRequest="50"
+                                WidthRequest="60"
+                                HeightRequest="60"
                                 Command="{Binding darkCmd}"
                                 Source="Images/bulb_dark.svg"
                                 BackgroundColor="{Binding darkButtonBackgroundColor}" />
                     <!-- Save -->
                     <ImageButton    Margin="2" 
                                 CornerRadius="30"
-                                WidthRequest="50"
-                                HeightRequest="50"
+                                WidthRequest="60"
+                                HeightRequest="60"
                                 Command="{Binding saveCmd}"
                                 IsEnabled="{Binding hasSpectrum}"
                                 Source="Images/triangle_down_underline.svg"
@@ -203,8 +203,8 @@
                     <!-- Add -->
                     <ImageButton    Margin="2" 
                                 CornerRadius="30"
-                                WidthRequest="50"
-                                HeightRequest="50"
+                                WidthRequest="60"
+                                HeightRequest="60"
                                 Command="{Binding addCmd}" 
                                 IsEnabled="{Binding hasSpectrum}"
                                 Source="Images/eye.svg" 
@@ -213,8 +213,8 @@
                     <!-- Clear -->
                     <ImageButton    Margin="2" 
                                 CornerRadius="30"
-                                WidthRequest="50"
-                                HeightRequest="50"
+                                WidthRequest="60"
+                                HeightRequest="60"
                                 Command="{Binding clearCmd}"
                                 IsEnabled="{Binding hasTraces}"
                                 Source="Images/eraser.svg" 
@@ -280,14 +280,13 @@
                 <StackLayout IsVisible="{Binding laserArmed}"
                             Grid.Column="0"
                             Orientation="Horizontal"
-                            HorizontalOptions="End"
-                            Spacing="5">
+                            HorizontalOptions="Fill">
 
                     <!-- Add -->
                     <ImageButton    Margin="2" 
                                 CornerRadius="30"
-                                WidthRequest="50"
-                                HeightRequest="50"
+                                WidthRequest="60"
+                                HeightRequest="60"
                                 Command="{Binding addCmd}" 
                                 IsEnabled="{Binding hasSpectrum}"
                                 Source="Images/eye.svg" 
@@ -296,8 +295,8 @@
                     <!-- Clear -->
                     <ImageButton    Margin="2" 
                                 CornerRadius="30"
-                                WidthRequest="50"
-                                HeightRequest="50"
+                                WidthRequest="60"
+                                HeightRequest="60"
                                 Command="{Binding clearCmd}"
                                 IsEnabled="{Binding hasTraces}"
                                 Source="Images/eraser.svg" 
@@ -338,7 +337,7 @@
                 <StackLayout Margin="0,0,10,5"
                             Grid.Column="2"
                             Orientation="Horizontal"
-                            HorizontalOptions="Start"
+                            HorizontalOptions="Fill"
                             IsVisible="{Binding laserArmed}"
                             Spacing="5">
 

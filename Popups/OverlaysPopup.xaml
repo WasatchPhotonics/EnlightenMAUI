@@ -4,11 +4,16 @@
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:local="clr-namespace:EnlightenMAUI"
              x:Class="EnlightenMAUI.Popups.OverlaysPopup"
+               Padding="0"
+               BackgroundColor="Transparent"
+               Margin="7"
+               Background="Transparent"
+               
              HorizontalOptions="Fill">
 
-    <Border BackgroundColor="#00000000"
+    <Border BackgroundColor="#666"
             Stroke="Transparent"
-            Padding="0" 
+            Padding="3" 
             HorizontalOptions="Fill">
 
         <Border.StrokeShape>
@@ -16,12 +21,13 @@
         </Border.StrokeShape>
         <CollectionView ItemsSource="{Binding selections}"
                         VerticalScrollBarVisibility="Never"
-                        MaximumHeightRequest="300"
+                        MaximumHeightRequest="400"
                         BackgroundColor="Transparent" 
                         VerticalOptions="Start"
                         x:DataType="local:ViewModels.SelectionPopupViewModel"
                         HorizontalOptions="Fill"
-                        Margin="0, 0, 0, 10">
+                        Margin="0, 0, 0, 0" 
+                        >
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="local:Models.SelectionMetadata">
                     <StackLayout Orientation="Horizontal" BackgroundColor="Transparent">

@@ -1484,7 +1484,9 @@ internal class PlatformUtil
                             SimpleCSVParser parser = new SimpleCSVParser();
                             Stream s = System.IO.File.OpenRead(file.AbsolutePath);
                             StreamReader sr = new StreamReader(s);
-                            await parser.parseStream(s, tag: file.Name);
+
+                            //await parser.parseStream(s, tag: file.Name);
+                            await parser.parseStream(s, tag: file.Name, ignoreVignette: true);
 
                             AgnosticSimpleMeasurement asm = new AgnosticSimpleMeasurement();
                             asm.data = new Tuple<List<double>, List<double>>(parser.wavenumbers, parser.intensities);
@@ -1728,6 +1730,7 @@ internal class PlatformUtil
         Stream s = System.IO.File.OpenRead(file.AbsolutePath);
         StreamReader sr = new StreamReader(s);
         await parser.parseStream(s, strictParse, tag: file.Name, ignoreVignette: ignoreVignette);
+        //await parser.parseStream(s, strictParse, tag: file.Name, ignoreVignette: false);
 
         Measurement m = new Measurement();
         m.wavenumbers = parser.wavenumbers.ToArray();
@@ -1785,7 +1788,9 @@ internal class PlatformUtil
 
         else
         {
-            double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, m.processed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
+            //double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, m.processed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
+            double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, PlatformUtil.outputLength).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
+
             double[] newIntensities = Wavecal.mapWavenumbers(m.wavenumbers, m.processed, wavenumbers);
 
             Measurement updated = new Measurement();

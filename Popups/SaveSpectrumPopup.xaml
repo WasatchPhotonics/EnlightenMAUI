@@ -3,9 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="EnlightenMAUI.Popups.SaveSpectrumPopup"
-               HorizontalOptions="Fill">
+               Padding="0"
+               BackgroundColor="Transparent"
+               Margin="7"
+               Background="Transparent"
+               
+             HorizontalOptions="Fill">
     
-    <Border BackgroundColor="#00000000"
+    <Border BackgroundColor="#666"
             Stroke="Transparent"
             Padding="0" 
             HorizontalOptions="Fill">
@@ -20,11 +25,11 @@
 
             <Label HorizontalOptions="Center"
                    VerticalOptions="Center"
-                   Margin="5"
+                   Margin="3"
                    Text="Spectrum Name"/>
             <Entry x:Name="saveEntry"
                    HorizontalOptions="FillAndExpand"
-                   Margin="5"
+                   Margin="3"
                    TextColor="Black"
                    VerticalOptions="Center"
                    MaxLength="50"
@@ -32,12 +37,12 @@
                    Focused="saveEntry_Focused"/>
             <Label HorizontalOptions="Center"
                    VerticalOptions="Center"
-                   Margin="5"
+                   Margin="3"
                    Text="Notes"/>
             <Editor x:Name="notes"
                    HorizontalOptions="FillAndExpand"
                     HeightRequest="60"
-                   Margin="5"
+                   Margin="3"
                    TextColor="Black"
                    VerticalOptions="Center"
                    Text="{Binding notes}"/>
