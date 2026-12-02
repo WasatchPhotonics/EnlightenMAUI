@@ -92,6 +92,7 @@
                             <telerik:RadNumericInput x:Name="gainDb" 
                                                  Value="{Binding gainDb}" 
                                                      Style="{StaticResource NumericInputStyle}"
+                                                     WidthRequest="150"
                                                  StringFormat="{}{0:f1}"
                                                  Minimum="0" Maximum="30" Step="0.1"
                                                  HorizontalOptions="EndAndExpand">

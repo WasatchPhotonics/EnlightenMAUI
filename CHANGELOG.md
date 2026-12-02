@@ -2,6 +2,8 @@
 
 ## 1.0 Initial Validated Play Store Release
 
+- 2026-12-02 0.9.71
+	- internal build
 - 2026-08-31 0.9.70
 	- internal preview of 1.0 (missing one or two features)
 	- fixed logic for big EEPROM load

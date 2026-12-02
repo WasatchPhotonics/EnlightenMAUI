@@ -56,7 +56,7 @@ public class HardwareViewModel : INotifyPropertyChanged
         }
 
         Spectrometer.NewConnection += handleNewSpectrometer;
-        spec.disconnectComplete += HardwareViewMoldel_disconnectComplete;
+        Spectrometer.disconnectComplete += HardwareViewMoldel_disconnectComplete;
     }
 
 
@@ -124,7 +124,7 @@ public class HardwareViewModel : INotifyPropertyChanged
     {
         spec = e;
         eeprom = spec.eeprom;
-        spec.disconnectComplete += HardwareViewMoldel_disconnectComplete;
+        Spectrometer.disconnectComplete += HardwareViewMoldel_disconnectComplete;
         refresh();
     }
 

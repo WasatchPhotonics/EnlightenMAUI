@@ -1385,7 +1385,7 @@ public class BluetoothSpectrometer : Spectrometer
             logger.debug("current RSSI {0}", rssi);
             NotifyPropertyChanged("rssi");
             await Task.Delay(500); 
-            if (rssi < -105)
+            if (rssi < RSSI_LIMIT)
             {
                 ++badSignalCount;
 
@@ -1523,6 +1523,8 @@ public class BluetoothSpectrometer : Spectrometer
                     spectrum[i] -= dark[i];
                 }
             }
+
+            logger.debug("Spectrometer.takeOneAveragedAsync: about to process background");
 
             double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, PlatformUtil.simpleTransformerLoaded ? true : false);
             //double[] smoothedB = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, false);

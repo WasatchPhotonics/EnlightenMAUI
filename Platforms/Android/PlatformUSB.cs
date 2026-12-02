@@ -38,7 +38,7 @@ namespace EnlightenMAUI.Platforms
         public void disconnect()
         {
             udc.ReleaseInterface(acc.GetInterface(0));
-            udc.Close();
+            //udc.Close();
         }
 
         public bool connect()
@@ -53,6 +53,14 @@ namespace EnlightenMAUI.Platforms
                     logger.info("successfully claimed interface");
                     return true;
                 }
+                else
+                {
+                    logger.error("failed to claim device interface");
+                }
+            }
+            else
+            {
+                logger.error("failed to set udc configuration");
             }
 
             return false;

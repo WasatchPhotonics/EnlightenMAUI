@@ -720,8 +720,8 @@ internal class PlatformUtil
     {
         try
         {
-            //logger.logArray("pre-processed wavenum", wavenumbers);
-            //logger.logArray("pre-processed counts", counts);
+            logger.logArray("pre-processed wavenum", wavenumbers);
+            logger.logArray("pre-processed counts", counts);
 
             double[] local = new double[counts.Length];
 
@@ -736,7 +736,7 @@ internal class PlatformUtil
                 Array.Copy(counts, local, counts.Length);
             }
 
-            //logger.logArray("etalon-corrected counts", counts);
+            logger.logArray("etalon-corrected counts", counts);
 
             double[] targetWavenum = new double[inputLength];
             for (int i = 0; i < targetWavenum.Length; i++)
@@ -814,10 +814,10 @@ internal class PlatformUtil
                 output[i] = output[i] - min; // * max;
             }
 
-            //logger.logArray("rebased counts", output);
+            logger.logArray("rebased counts", output);
 
             output = customDeconvoluteSpectrum(targetWavenum, output, fwhm);
-            ////logger.logArray("deconvoluted counts", output);
+            logger.logArray("deconvoluted counts", output);
 
             logger.debug("returning processed spectrum");
             return output;

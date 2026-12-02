@@ -1185,7 +1185,7 @@ namespace EnlightenMAUI.Models
                 logger.debug("current RSSI {0}", rssi);
                 NotifyPropertyChanged("rssi");
                 await Task.Delay(500);
-                if (rssi < -105)
+                if (rssi < RSSI_LIMIT)
                 {
                     ++badSignalCount;
 

@@ -25,6 +25,7 @@ namespace EnlightenMAUI.Models
         // @see https://forums.xamarin.com/discussion/93330/mutex-is-bugged-in-xamarin
         protected static readonly SemaphoreSlim sem = new SemaphoreSlim(1, 1);
 
+        protected const int RSSI_LIMIT = -95;
 
         // hardware model
         public uint pixels;
@@ -66,7 +67,7 @@ namespace EnlightenMAUI.Models
         public delegate void AcquisitionProgressNotification(double perc);
         public event AcquisitionProgressNotification showAcquisitionProgress;
 
-        public EventHandler<Spectrometer> disconnectComplete;
+        public static EventHandler<Spectrometer> disconnectComplete;
 
         public abstract void disconnect();
 

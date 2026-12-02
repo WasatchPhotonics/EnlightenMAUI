@@ -222,7 +222,7 @@ public class ScopeViewModel : INotifyPropertyChanged
     {
         if (spec != null && spec.paired)
         {
-            spec.disconnectComplete += ScopeViewMoldel_disconnectComplete;
+            Spectrometer.disconnectComplete += ScopeViewMoldel_disconnectComplete;
             // spectrometer will not try to fire unless collection parameters are confirmed set here
             logger.debug("initialization routine started");
             bool ok = await spec.initializeCollectionParams();

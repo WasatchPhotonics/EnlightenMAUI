@@ -351,14 +351,14 @@ namespace EnlightenMAUI.Models
 
         public override bool laserEnabled
         {
-            get => laserState.enabled;
+            get => _usbLaserEnabled;
             set
             {
                 logger.debug($"laserEnabled.set: setting {value}");
                 if (laserState.enabled != value)
                 {
                     var buf = isARM ? new byte[8] : new byte[0];
-                    sendCmd(Opcodes.SET_LASER_ENABLE, (ushort)((laserState.enabled = value) ? 1 : 0), buf: buf);
+                    sendCmd(Opcodes.SET_LASER_ENABLE, (ushort)((laserState.enabled = _usbLaserEnabled = value) ? 1 : 0), buf: buf);
                     laserState.enabled = value;
                     NotifyPropertyChanged();
                 }
@@ -367,6 +367,7 @@ namespace EnlightenMAUI.Models
                 logger.debug("laserEnabled.set: done");
             }
         }
+        bool _usbLaserEnabled = false;
 
         public override byte laserWarningDelaySec
         {
@@ -641,6 +642,11 @@ namespace EnlightenMAUI.Models
                     logger.debug("new endtime estimate via param sync {0}", endTime.ToString("hh:mm:ss.fff"));
                 }
             }
+            else if (buffer[1] == (byte)AUTO_RAMAN_PROGRESS_STATE.AUTO_RAMAN_TOP_LVL_FSM_STATE_SPEC_AVG_WITH_LASER_OFF)
+            {
+                _usbLaserEnabled = false;
+                NotifyPropertyChanged(nameof(laserEnabled));
+            }
             else if (buffer[1] == (byte)AUTO_RAMAN_PROGRESS_STATE.AUTO_RAMAN_TOP_LVL_FSM_STATE_DONE)
             {
                 acqDone = true;
@@ -777,6 +783,8 @@ namespace EnlightenMAUI.Models
             {
                 byte[] autoParams = packAutoRamanParameters();
                 bool autoOk = await sendCmdAsync(Opcodes.SET_ACQUIRE_AUTO_RAMAN, 0, buf: autoParams);
+                _usbLaserEnabled = true;
+                NotifyPropertyChanged(nameof(laserEnabled));
                 if (autoOk)
                 {
                     logger.debug("auto raman params and trigger set successfully");

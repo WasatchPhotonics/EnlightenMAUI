@@ -17,6 +17,7 @@ namespace EnlightenMAUI.ViewModels
         public ShellViewModel()
         {
             Spectrometer.NewConnection += handleNewSpectrometer;
+            Spectrometer.disconnectComplete += disconnectComplete;
             settings.PropertyChanged += Settings_PropertyChanged;
         }
 
@@ -28,6 +29,11 @@ namespace EnlightenMAUI.ViewModels
         void handleNewSpectrometer(object sender, Spectrometer e)
         {
             specConnected = true;
+        }
+
+        private void disconnectComplete(object sender, Spectrometer e)
+        {
+            specConnected = false;
         }
 
         public bool specConnected

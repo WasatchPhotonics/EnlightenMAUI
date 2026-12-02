@@ -50,7 +50,7 @@ public class Settings : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(matchThreshold)));
         }
     }
-    float _matchThreshold = 0.6f;
+    float _matchThreshold = 0.7f;
     public int snrThreshold
     {
         get => _snrThreshold;
