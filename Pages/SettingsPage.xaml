@@ -82,6 +82,7 @@
                             <telerik:RadNumericInput x:Name="integrationTime" 
                                                  Value="{Binding integrationTimeMS}" 
                                                      Style="{StaticResource NumericInputStyle}"
+                                                     WidthRequest="150"
                                                  Minimum="1" Maximum="5000"
                                                  HorizontalOptions="EndAndExpand"/>
                         </StackLayout>
@@ -115,6 +116,7 @@
                             <telerik:RadNumericInput x:Name="scansToAverage" 
                                                  Value="{Binding scansToAverage}" 
                                                      Style="{StaticResource NumericInputStyle}"
+                                                     WidthRequest="150"
                                                  Minimum="1" Maximum="100"
                                                  HorizontalOptions="EndAndExpand">
                                 <telerik:RadNumericInput.IncreaseButtonStyle>

@@ -363,6 +363,7 @@ internal class PlatformUtil
                 using (BinaryReader reader = new BinaryReader(fs))
                 {
                     var bytesRead = 0;
+                    var bytesTotal = 0;
 
                     int bufferSize = 1024;
                     byte[] bytes;
@@ -373,13 +374,15 @@ internal class PlatformUtil
                         {
                             buffer = reader.ReadBytes(bufferSize);
                             bytesRead = buffer.Count();
+                            bytesTotal += bytesRead;
                             tempBuffer.AddRange(buffer);
-                            logger.debug("model file {0} read {1} bytes", path, bytesRead);
                         }
 
                         while (bytesRead > 0);
 
                     }
+
+                    logger.debug("model file {0} read {1} bytes", path, bytesTotal);
                 }
 
                 modelBuffer = tempBuffer;
@@ -394,6 +397,7 @@ internal class PlatformUtil
                 using (BinaryReader reader = new BinaryReader(s))
                 {
                     var bytesRead = 0;
+                    var bytesTotal = 0;
 
                     int bufferSize = 1024;
                     byte[] bytes;
@@ -404,13 +408,15 @@ internal class PlatformUtil
                         {
                             buffer = reader.ReadBytes(bufferSize);
                             bytesRead = buffer.Count();
+                            bytesTotal += bytesRead;
                             tempBuffer.AddRange(buffer);
-                            logger.debug("model file {0} read {1} bytes", path, bytesRead);
                         }
 
                         while (bytesRead > 0);
 
                     }
+
+                    logger.debug("model file {0} read {1} bytes", path, bytesTotal);
                 }
 
                 int end = 0;

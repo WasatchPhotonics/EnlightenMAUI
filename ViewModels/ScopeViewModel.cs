@@ -1372,6 +1372,8 @@ public class ScopeViewModel : INotifyPropertyChanged
 
         bool usingRemovalAxis = (spec.measurement.dark != null || spec.autoDarkEnabled || spec.autoRamanEnabled);
 
+        logger.debug("Left trim set at {0}, using removal axis? {1}", settings.leftTrim, usingRemovalAxis ? "Yes" : "No");
+
         int skipCount = 0;
         if (!usingRemovalAxis)
         {
@@ -1388,6 +1390,7 @@ public class ScopeViewModel : INotifyPropertyChanged
             }
         }
 
+        logger.debug("Skipping {0} pixels", skipCount);
         intensities = intensities.Skip(skipCount).ToArray();
         pixels = pixels - (uint)skipCount;
 
@@ -1415,6 +1418,9 @@ public class ScopeViewModel : INotifyPropertyChanged
 
             logger.info("populating ChartData");
             var updateChartData = new ObservableCollection<ChartDataPoint>();
+
+            logger.debug("Processed array length: {0},Intensity array length: {1}, xAxis array length {2}", spec.measurement.processed.Length, intensities.Length, xAxis.Length);
+            logger.debug("Spectrometer ROI {0}-{1}", spec.eeprom.ROIHorizStart, spec.eeprom.ROIHorizEnd);
 
             int pxLo = -1;
             int pxHi = -1;
@@ -1448,6 +1454,7 @@ public class ScopeViewModel : INotifyPropertyChanged
             }
 
             //oldChartData.Clear();
+            logger.debug($"refreshChartData: pxLo {pxLo}, Hi {pxHi}, about to retrieve axis values");
 
             xAxisMinimum = xAxis[pxLo];
             xAxisMaximum = xAxis[pxHi];
@@ -1455,7 +1462,7 @@ public class ScopeViewModel : INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            logger.debug($"refreshChartData: caught exception {ex}");
+            logger.error($"refreshChartData: caught exception {ex}");
         }
         logger.debug("refreshChartData: done");
     }
