@@ -49,7 +49,7 @@ plainly there. Current solution:
 
 After updating VS you may be prompted to run workload restore to continue building. This may fail.
 
-If so it is likely due to a package sourcing bug. Go to options/NuGet Package Manager/Sources, deactivate Telerik
+If so it is likely due to a package sourcing bug. Go to options/NuGet Package Manager/Sources, deactivate Telerik,
 then you can run workload restore. Turn it back on before attempting to build the app.
 
 

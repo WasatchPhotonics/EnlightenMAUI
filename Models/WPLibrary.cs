@@ -606,7 +606,7 @@ namespace EnlightenMAUI.Models
             if (root != "User Library")
                 tag = root.Split('/').Last();
 
-            InvokeLoadFinished();
+
             logger.debug("prepping data for decon");
 
             if (doDecon)
@@ -623,6 +623,12 @@ namespace EnlightenMAUI.Models
             }
 
             logger.debug("finished prepping data for decon");
+
+            if (useAssets)
+            {
+                logger.debug("invoke library load complete");
+                InvokeLoadFinished();
+            }
         }
         
         public async Task importLibrary(string path)

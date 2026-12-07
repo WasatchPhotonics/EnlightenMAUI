@@ -80,7 +80,8 @@
                 <Label HorizontalOptions="Center" IsVisible="{Binding noMatchYet}" Text="{Binding matchString}" TextColor="#ddd" FontSize="24" />
 
                 <Grid HorizontalOptions="Fill"
-                           Margin="20,3,20,3">
+                      IsVisible="{Binding spectrumCollected}"
+                        Margin="20,3,20,3">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>

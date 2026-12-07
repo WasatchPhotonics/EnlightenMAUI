@@ -455,7 +455,7 @@ public class ScopeViewModel : INotifyPropertyChanged
 
     private async void Library_LoadFinished(object sender, Library e)
     {
-        if (!settings.library.loadSucceeded)
+        if (settings.library == null || !settings.library.loadSucceeded)
             notifyToast?.Invoke("Issue loading library, make sure phone is paired to correct unit");
         else
             AnalysisViewModel.getInstance().libraryReady = true;
@@ -485,7 +485,7 @@ public class ScopeViewModel : INotifyPropertyChanged
 
             foreach (string sample in library.samples)
             {
-                if (!fullLibraryOverlayStatus.ContainsKey(sample))
+                if (sample != null && fullLibraryOverlayStatus != null && !fullLibraryOverlayStatus.ContainsKey(sample))
                 {
                     fullLibraryOverlayStatus.Add(sample, false);
                     overlaysViewModel.selections.Add(new SelectionMetadata(sample, false));
@@ -1201,6 +1201,15 @@ public class ScopeViewModel : INotifyPropertyChanged
             doMatchAsync();
         else
         {
+            if (!PlatformUtil.transformerLoaded)
+                logger.debug("No match because transformer has not loaded");
+            
+            if (!spec.performMatch)
+                logger.debug("No match because matching for spec turned off");
+
+            logger.debug("Has dark: {0}, Auto-Raman Enabled: {1}, Auto-Dark Enabled: {2}", spec.dark != null, spec.autoRamanEnabled, spec.autoDarkEnabled);
+            
+
             if (settings.autoSave)
                 await spec.measurement.saveAsync(autoSave: true);
             if (runPSCorrection)

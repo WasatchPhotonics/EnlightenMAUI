@@ -164,9 +164,9 @@
 
                     <!-- Laser -->
                     <ImageButton    Margin="2" 
-                                CornerRadius="30"
-                                WidthRequest="60"
-                                HeightRequest="60"
+                                CornerRadius="25"
+                                WidthRequest="50"
+                                HeightRequest="50"
                                 Command="{Binding laserCmd}"
                                 Source="Images/laser.svg"
                                 BackgroundColor="{Binding laserButtonBackgroundColor}" />
@@ -174,26 +174,26 @@
 
                     <!-- Acquire -->
                     <ImageButton    Margin="2" 
-                                CornerRadius="30"
-                                WidthRequest="60"
-                                HeightRequest="60"
+                                CornerRadius="25"
+                                WidthRequest="50"
+                                HeightRequest="50"
                                 Command="{Binding acquireCmd}"
                                 Source="Images/apeture.svg"
                                 BackgroundColor="{Binding acquireButtonBackgroundColor}" />
 
                     <!-- Dark -->
                     <ImageButton    Margin="2" 
-                                CornerRadius="30"
-                                WidthRequest="60"
-                                HeightRequest="60"
+                                CornerRadius="25"
+                                WidthRequest="50"
+                                HeightRequest="50"
                                 Command="{Binding darkCmd}"
                                 Source="Images/bulb_dark.svg"
                                 BackgroundColor="{Binding darkButtonBackgroundColor}" />
                     <!-- Save -->
                     <ImageButton    Margin="2" 
-                                CornerRadius="30"
-                                WidthRequest="60"
-                                HeightRequest="60"
+                                CornerRadius="25"
+                                WidthRequest="50"
+                                HeightRequest="50"
                                 Command="{Binding saveCmd}"
                                 IsEnabled="{Binding hasSpectrum}"
                                 Source="Images/triangle_down_underline.svg"
@@ -202,9 +202,9 @@
 
                     <!-- Add -->
                     <ImageButton    Margin="2" 
-                                CornerRadius="30"
-                                WidthRequest="60"
-                                HeightRequest="60"
+                                CornerRadius="25"
+                                WidthRequest="50"
+                                HeightRequest="50"
                                 Command="{Binding addCmd}" 
                                 IsEnabled="{Binding hasSpectrum}"
                                 Source="Images/eye.svg" 
@@ -212,9 +212,9 @@
 
                     <!-- Clear -->
                     <ImageButton    Margin="2" 
-                                CornerRadius="30"
-                                WidthRequest="60"
-                                HeightRequest="60"
+                                CornerRadius="25"
+                                WidthRequest="50"
+                                HeightRequest="50"
                                 Command="{Binding clearCmd}"
                                 IsEnabled="{Binding hasTraces}"
                                 Source="Images/eraser.svg" 
@@ -284,9 +284,9 @@
 
                     <!-- Add -->
                     <ImageButton    Margin="2" 
-                                CornerRadius="30"
-                                WidthRequest="60"
-                                HeightRequest="60"
+                                CornerRadius="25"
+                                WidthRequest="50"
+                                HeightRequest="50"
                                 Command="{Binding addCmd}" 
                                 IsEnabled="{Binding hasSpectrum}"
                                 Source="Images/eye.svg" 
@@ -294,9 +294,9 @@
 
                     <!-- Clear -->
                     <ImageButton    Margin="2" 
-                                CornerRadius="30"
-                                WidthRequest="60"
-                                HeightRequest="60"
+                                CornerRadius="25"
+                                WidthRequest="50"
+                                HeightRequest="50"
                                 Command="{Binding clearCmd}"
                                 IsEnabled="{Binding hasTraces}"
                                 Source="Images/eraser.svg" 
