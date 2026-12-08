@@ -36,8 +36,6 @@ public class BluetoothSpectrometer : Spectrometer
     const int EXTENDED_SEM_TIMEOUT = 5000;
     const int SEM_TIMEOUT = 150;
 
-    public delegate void ToastNotification(string msg);
-    public event ToastNotification notifyToast;
     public event EventHandler<Spectrometer> DisconnectTriggered;
 
     // Singleton
@@ -1394,17 +1392,11 @@ public class BluetoothSpectrometer : Spectrometer
                 if (badSignalCount > MAX_BAD_SIGNAL_COUNT)
                 {
                     DisconnectTriggered.Invoke(this, this);
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        notifyToast?.Invoke("Spectrometer disconnected due to poor signal. Re-pair needed to collect data");
-                    });
+                    raiseToast("Spectrometer disconnected due to poor signal. Re-pair needed to collect data");
                 }
                 else if (badSignalCount > 2)
                 {
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        notifyToast?.Invoke(String.Format("Critically poor signal. Automatic disconnect in {0} seconds", (MAX_BAD_SIGNAL_COUNT - badSignalCount) / 2));
-                    });
+                    raiseToast(String.Format("Critically poor signal. Automatic disconnect in {0} seconds", (MAX_BAD_SIGNAL_COUNT - badSignalCount) / 2));
                 }
             }
             else
@@ -1529,8 +1521,12 @@ public class BluetoothSpectrometer : Spectrometer
 
             logger.debug("Spectrometer.takeOneAveragedAsync: about to process background");
 
-            double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, PlatformUtil.simpleTransformerLoaded ? true : false);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, out issueDetected, useSimple: PlatformUtil.simpleTransformerLoaded ? true : false);
             //double[] smoothedB = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, false);
+            if (issueDetected)
+                raiseToast("Corrupted memory detected. Results may be affected");
+            
             measurement.wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             stretchedDark = new double[smoothed.Length];
             measurement.rawDark = dark;
@@ -1810,13 +1806,6 @@ public class BluetoothSpectrometer : Spectrometer
     bool firstCollect = true;
     int delta = 0;
 
-    public void raiseToast(string message)
-    {
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            notifyToast?.Invoke(message);
-        });
-    }
 
     public void receivePixels(
         object sender,
@@ -1841,10 +1830,7 @@ public class BluetoothSpectrometer : Spectrometer
         logger.hexdump(data, "pixel data: ");
         if (totalPixelsRead == 0 && startPixel != 0 && pixelsInPacket < eeprom.ROIHorizStart)
         {
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                notifyToast?.Invoke("dropped packet detected");
-            });
+            raiseToast("dropped packet detected");
 
             totalPixelsRead += startPixel;
         }
@@ -1908,11 +1894,7 @@ public class BluetoothSpectrometer : Spectrometer
                 else if (data[2] == (byte)COLLECTION_FAILURE_CODES.SPECTRUM_NAK_EC_IMG_SNSR_IN_BAD_STATE)
                     failureMessage = "Spectrometer system failure, aborting";
 
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    notifyToast?.Invoke(failureMessage);
-                });
-
+                raiseToast(failureMessage);
                 await Task.Delay(1500);
 
 
@@ -2005,10 +1987,7 @@ public class BluetoothSpectrometer : Spectrometer
         }
         else
         {
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                notifyToast?.Invoke("unexpected data on receiveSpectra command");
-            });
+            raiseToast("unexpected data on receiveSpectra command");
             logger.hexdump(data, "unexpected data on receiveSpectra command: ");
         }
     }

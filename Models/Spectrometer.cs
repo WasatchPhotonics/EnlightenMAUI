@@ -83,6 +83,15 @@ namespace EnlightenMAUI.Models
             showAcquisitionProgress(arg);
         }
 
+        public delegate void ToastNotification(string msg);
+        public event ToastNotification notifyToast;
+        public void raiseToast(string message)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                notifyToast?.Invoke(message);
+            });
+        }
         protected void generatePixelAxis()
         {
             xAxisPixels = new double[pixels];
@@ -788,7 +797,8 @@ namespace EnlightenMAUI.Models
         {
             try
             {
-                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, lastSpectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, simpleModel);
+                bool issueDetected = false;
+                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, lastSpectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, out issueDetected, useSimple: simpleModel);
                 measurement.wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
                 measurement.postProcessed = smoothed;
             }

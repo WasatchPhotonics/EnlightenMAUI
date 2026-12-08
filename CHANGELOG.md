@@ -2,6 +2,8 @@
 
 ## 1.0 Initial Validated Play Store Release
 
+- 2026-12-08 0.9.74
+	- internal build
 - 2026-12-07 0.9.73
 	- internal build
 - 2026-12-07 0.9.72

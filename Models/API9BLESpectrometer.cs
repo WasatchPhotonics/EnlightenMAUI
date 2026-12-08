@@ -1327,7 +1327,10 @@ namespace EnlightenMAUI.Models
                     }
                 }
 
-                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, PlatformUtil.simpleTransformerLoaded ? true : false);
+                bool issueDetected = false;
+                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, out issueDetected, useSimple: PlatformUtil.simpleTransformerLoaded ? true : false);
+                if (issueDetected)
+                    raiseToast("Corrupted memory detected. Results may be affected");
                 //double[] smoothedB = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, false);
                 measurement.wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
                 stretchedDark = new double[smoothed.Length];

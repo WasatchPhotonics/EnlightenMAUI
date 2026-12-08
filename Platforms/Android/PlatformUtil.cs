@@ -605,7 +605,8 @@ internal class PlatformUtil
 
         if (transformerLoaded)
         {
-            double[] smoothed = ProcessBackground(m.wavenumbers, m.processed, spec.eeprom.serialNumber, spec.eeprom.avgResolution, spec.eeprom.ROIHorizStart, spec.eeprom.ROIHorizEnd);
+            bool issueDetected = false;
+            double[] smoothed = ProcessBackground(m.wavenumbers, m.processed, spec.eeprom.serialNumber, spec.eeprom.avgResolution, spec.eeprom.ROIHorizStart, spec.eeprom.ROIHorizEnd, out issueDetected);
             double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;
@@ -722,12 +723,23 @@ internal class PlatformUtil
         }
     }
 
-    public static double[] ProcessBackground(double[] wavenumbers, double[] counts, string serial, double fwhm, int roiStart, int roiEnd, bool useSimple = false)
+    public static double[] ProcessBackground(double[] wavenumbers, double[] counts, string serial, double fwhm, int roiStart, int roiEnd, out bool issueDetected, bool useSimple = false)
     {
         try
         {
-            logger.logArray("pre-processed wavenum", wavenumbers);
-            logger.logArray("pre-processed counts", counts);
+            //logger.logArray("pre-processed wavenum", wavenumbers);
+            //logger.logArray("pre-processed counts", counts);
+
+            if (fwhm == 0)
+            {
+                fwhm = 13.5;
+                issueDetected = true;
+            }
+            else
+            {
+                issueDetected = false;
+            }
+
 
             double[] local = new double[counts.Length];
 
@@ -742,7 +754,7 @@ internal class PlatformUtil
                 Array.Copy(counts, local, counts.Length);
             }
 
-            logger.logArray("etalon-corrected counts", counts);
+            //logger.logArray("etalon-corrected counts", counts);
 
             double[] targetWavenum = new double[inputLength];
             for (int i = 0; i < targetWavenum.Length; i++)
@@ -820,10 +832,10 @@ internal class PlatformUtil
                 output[i] = output[i] - min; // * max;
             }
 
-            logger.logArray("rebased counts", output);
+            //logger.logArray("rebased counts", output);
 
             output = customDeconvoluteSpectrum(targetWavenum, output, fwhm);
-            logger.logArray("deconvoluted counts", output);
+            //logger.logArray("deconvoluted counts", output);
 
             logger.debug("returning processed spectrum");
             return output;
@@ -831,6 +843,7 @@ internal class PlatformUtil
         }
         catch (Exception e)
         {
+            issueDetected = fwhm == 0;
             logger.debug("background process failed with exception {0}", e.Message);
             return null;
         }
@@ -1782,7 +1795,8 @@ internal class PlatformUtil
 
         if (false)
         {
-            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500, out issueDetected);
             double[] wavenumbers = Enumerable.Range(400, smoothed.Length).Select(x => (double)x).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;
@@ -1867,7 +1881,8 @@ internal class PlatformUtil
 
         if (false)
         {
-            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500, out issueDetected);
             double[] wavenumbers = Enumerable.Range(400, smoothed.Length).Select(x => (double)x).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;
@@ -1935,7 +1950,8 @@ internal class PlatformUtil
 
         if (PlatformUtil.transformerLoaded)
         {
-            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500, out issueDetected);
             double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, PlatformUtil.outputLength).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;
@@ -1994,7 +2010,8 @@ internal class PlatformUtil
 
         if (PlatformUtil.transformerLoaded)
         {
-            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500, out issueDetected);
             double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;

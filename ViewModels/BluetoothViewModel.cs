@@ -161,7 +161,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
     {
         if (spec != null && spec is BluetoothSpectrometer)
         {
-            (spec as BluetoothSpectrometer).raiseToast("Bluetooth® LE connection lost. Re-pair needed to collect data");
+            spec.raiseToast("Bluetooth® LE connection lost. Re-pair needed to collect data");
             await doDisconnectAsync(true);
         }
     }
