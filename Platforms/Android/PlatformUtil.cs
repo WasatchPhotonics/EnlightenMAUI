@@ -1146,6 +1146,7 @@ internal class PlatformUtil
         Logger logger = Logger.getInstance();
 
         logger.info("entered deconvolution");
+        logger.debug("wn starts {0:f2} and ends {1:f2}; spectrum starts {2:f2} and ends {3:f2}. FWHM = {4:f2}", wnOut.First(), wnOut.Last(), spectrum.First(), spectrum.Last(), fwhm);
 
         double padWidth = 3;
         int maxIterations = 25;
@@ -1154,6 +1155,8 @@ internal class PlatformUtil
         {
             wavenumberPerPixel[i] = wnOut[i] - wnOut[i - 1];
         }
+
+        logger.debug("wavenum per pixel = {0}", wavenumberPerPixel.Average());
 
         double avgPixelFWHM = fwhm / wavenumberPerPixel.Average();
         int padPixels = (int)Math.Ceiling(padWidth * avgPixelFWHM);

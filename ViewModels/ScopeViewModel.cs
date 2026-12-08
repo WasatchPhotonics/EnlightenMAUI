@@ -152,9 +152,13 @@ public class ScopeViewModel : INotifyPropertyChanged
         if (spec != null && spec.paired)
         {
             if (spec is USBSpectrometer || spec is BluetoothSpectrometer || spec is API9BLESpectrometer)
+            {
+                logger.debug("spectrometer IDd as supporting auto raman");
                 spec.autoRamanEnabled = true;
+            }
             else
             {
+                logger.debug("spectrometer IDd as NOT supporting auto raman, disabling into standard mode");
                 spec.autoRamanEnabled = false;
                 spec.autoDarkEnabled = false;
             }
@@ -430,9 +434,13 @@ public class ScopeViewModel : INotifyPropertyChanged
         if (spec != null && spec.paired)
         {
             if (spec is USBSpectrometer || spec is BluetoothSpectrometer || spec is API9BLESpectrometer)
+            {
+                logger.debug("spectrometer IDd as supporting auto raman");
                 spec.autoRamanEnabled = true;
+            }
             else
             {
+                logger.debug("spectrometer IDd as NOT supporting auto raman, disabling into standard mode");
                 spec.autoRamanEnabled = false;
                 spec.autoDarkEnabled = false;
             }
@@ -1373,6 +1381,7 @@ public class ScopeViewModel : INotifyPropertyChanged
         bool usingRemovalAxis = (spec.measurement.dark != null || spec.autoDarkEnabled || spec.autoRamanEnabled);
 
         logger.debug("Left trim set at {0}, using removal axis? {1}", settings.leftTrim, usingRemovalAxis ? "Yes" : "No");
+        logger.debug("Removal Axis Breakdown: Has dark: {0}, Auto-Raman Enabled: {1}, Auto-Dark Enabled: {2}", spec.dark != null, spec.autoRamanEnabled, spec.autoDarkEnabled);
 
         int skipCount = 0;
         if (!usingRemovalAxis)

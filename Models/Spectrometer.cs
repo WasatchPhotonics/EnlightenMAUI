@@ -318,6 +318,8 @@ namespace EnlightenMAUI.Models
                 {
                     logger.debug($"Spectrometer.ramanModeEnabled: autoRaman -> {value}");
                     acquisitionMode = AcquisitionMode.STANDARD;
+                    dark = null;
+                    stretchedDark = null;
                     PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(autoRamanEnabled)));
                     PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(autoDarkEnabled)));
                 }

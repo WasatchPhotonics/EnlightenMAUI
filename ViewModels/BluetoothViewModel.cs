@@ -890,6 +890,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
 
             if (isAPI9((spec as BluetoothSpectrometer).bleDeviceInfo.softwareRevision))
             {
+                logger.debug("bluetooth spectrometer identified as API9");
                 Spectrometer tempSpec = API9BLESpectrometer.getInstance();
                 (tempSpec as API9BLESpectrometer).bleDevice = (spec as BluetoothSpectrometer).bleDevice;
                 spec = tempSpec;
@@ -897,11 +898,14 @@ public class BluetoothViewModel : INotifyPropertyChanged
             }
             else if (isAPI6((spec as BluetoothSpectrometer).bleDeviceInfo.softwareRevision))
             {
+                logger.debug("bluetooth spectrometer identified as API6");
                 Spectrometer tempSpec = API6BLESpectrometer.getInstance();
                 (tempSpec as API6BLESpectrometer).bleDevice = (spec as BluetoothSpectrometer).bleDevice;
                 spec = tempSpec;
                 spec.showConnectionProgress += showSpectrometerConnectionProgress;
             }
+            else
+                logger.debug("bluetooth spectrometer identified as latest API");
 
             foreach (var pair in characteristicsByName)
             {
