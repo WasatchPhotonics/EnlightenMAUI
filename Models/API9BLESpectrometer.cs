@@ -1314,6 +1314,7 @@ namespace EnlightenMAUI.Models
 
             measurement.reset();
             measurement.reload(this);
+            generateStretchedPixelAxis();
 
             if (PlatformUtil.transformerLoaded && useBackgroundRemoval && (dark != null || autoDarkEnabled || autoRamanEnabled))
             {

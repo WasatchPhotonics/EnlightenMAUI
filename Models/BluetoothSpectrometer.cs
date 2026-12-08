@@ -1514,6 +1514,7 @@ public class BluetoothSpectrometer : Spectrometer
 
         measurement.reset();
         measurement.reload(this);
+        generateStretchedPixelAxis();
 
         if (PlatformUtil.transformerLoaded && useBackgroundRemoval && (dark != null || autoDarkEnabled || autoRamanEnabled))
         {

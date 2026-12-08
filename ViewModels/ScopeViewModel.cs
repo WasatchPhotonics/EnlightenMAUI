@@ -1407,16 +1407,18 @@ public class ScopeViewModel : INotifyPropertyChanged
         {
             xAxis = null;
             if (xAxisName == "Wavelength")
-                xAxis = spec.wavelengths;
+                xAxis = spec.measurement.wavelengths.Skip(skipCount).ToArray();
             else if (xAxisName == "Wavenumber")
             {
-                if (usingRemovalAxis)
-                    xAxis = spec.measurement.wavenumbers.Skip(skipCount).ToArray();
-                else
-                    xAxis = spec.wavenumbers.Skip(skipCount).ToArray();
+                xAxis = spec.measurement.wavenumbers.Skip(skipCount).ToArray();
             }
             else
+            {
+                if (spec.stretchedXAxisPixels != null)
+                xAxis = spec.stretchedXAxisPixels;
+                else
                 xAxis = spec.xAxisPixels;
+            }
 
             logger.debug($"SVM.refreshChartData: using x-axis {xAxisName}");
             if (intensities is null || xAxis is null || xAxis.Length == 0)

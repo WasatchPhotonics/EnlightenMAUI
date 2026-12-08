@@ -45,6 +45,7 @@ namespace EnlightenMAUI.Models
         public double[] originalWavenumbers;
         public double[] wavenumbers { get; set; }
         public double[] xAxisPixels;
+        public double[] stretchedXAxisPixels;
 
         public double[] lastRaw;
         public double[] lastSpectrum;
@@ -87,6 +88,16 @@ namespace EnlightenMAUI.Models
             xAxisPixels = new double[pixels];
             for (int i = 0; i < pixels; i++)
                 xAxisPixels[i] = i;
+        }
+
+        protected void generateStretchedPixelAxis()
+        {
+            if (measurement != null && measurement.postProcessed != null && stretchedXAxisPixels == null)
+            {
+                stretchedXAxisPixels = new double[measurement.postProcessed.Length];
+                for (int i = 0; i < measurement.postProcessed.Length; i++)
+                    stretchedXAxisPixels[i] = i;
+            }
         }
 
         public bool paired

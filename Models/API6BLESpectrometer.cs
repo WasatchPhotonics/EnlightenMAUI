@@ -840,6 +840,8 @@ public class API6BLESpectrometer : Spectrometer
         measurement.reset();
         measurement.reload(this);
 
+        generateStretchedPixelAxis();
+
         if (PlatformUtil.transformerLoaded && useBackgroundRemoval && (dark != null || autoDarkEnabled || autoRamanEnabled))
         {
             if (dark != null)
