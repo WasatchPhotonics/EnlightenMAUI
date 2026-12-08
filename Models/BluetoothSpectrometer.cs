@@ -1217,6 +1217,8 @@ public class BluetoothSpectrometer : Spectrometer
             {
                 logger.debug($"Spectrometer.ramanModeEnabled: autoRaman -> {value}");
                 acquisitionMode = AcquisitionMode.STANDARD;
+                dark = null;
+                stretchedDark = null;
                 NotifyPropertyChanged(nameof(autoRamanEnabled));
                 NotifyPropertyChanged(nameof(autoDarkEnabled));
             }
