@@ -451,7 +451,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
         ////////////////////////////////////////////////////////////////////////
 
         // Historically, Location permission is required to use BLE.
-        PermissionStatus status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+        PermissionStatus status = await Permissions.RequestAsync<Permissions.Bluetooth>();
         if (status != PermissionStatus.Granted)
         {
             logger.error("ENLIGHTEN requires LocationWhenInUse permission to use Bluetooth.");
@@ -484,6 +484,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
         if (status != PermissionStatus.Granted)
             logger.debug("ENLIGHTEN requires StorageRead permission to load spectra.");
 
+        /*
         try
         {
             Location location = await Geolocation.Default.GetLastKnownLocationAsync();
@@ -501,6 +502,8 @@ public class BluetoothViewModel : INotifyPropertyChanged
             return false;
         }
         logger.debug("Location poke succeeded");
+        */
+
         /*
         catch (FeatureNotEnabledException fneEx)
         {
