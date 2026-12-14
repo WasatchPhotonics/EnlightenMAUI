@@ -160,7 +160,14 @@ public class Settings : INotifyPropertyChanged
         if (spec == null || !spec.paired)
             spec = USBSpectrometer.getInstance();
 
+        checkEEPROMCacheStatus();
+
         setConfigurationFromFile();
+    }
+
+    async Task checkEEPROMCacheStatus()
+    {
+        unitHasEEPROMCache = await spec.checkCachedEEPROM();
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -298,6 +305,12 @@ public class Settings : INotifyPropertyChanged
     public void writeFile(string pathname, string text)
     {
         File.WriteAllText(pathname, text);
+    }
+
+    public async Task<bool> deleteEEPROMCache()
+    {
+        await spec.deleteCachedEEPROM();
+        return !(await spec.checkCachedEEPROM());
     }
 
 
@@ -443,6 +456,17 @@ public class Settings : INotifyPropertyChanged
         }
     }
     bool _advancedModeEnabled = true;
+
+    public bool unitHasEEPROMCache
+    {
+        get => _unitHasEEPROMCache;
+        set
+        {
+            _unitHasEEPROMCache = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(unitHasEEPROMCache)));
+        }
+    }
+    bool _unitHasEEPROMCache = false;
 
     public int specCount = -1;
     public DateTime lastTime = DateTime.MinValue;

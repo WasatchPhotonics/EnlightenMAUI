@@ -3,9 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:EnlightenMAUI"
              xmlns:telerik="http://schemas.telerik.com/2022/xaml/maui"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:DataType="local:ViewModels.SettingsViewModel"
              Shell.NavBarIsVisible="False"
              x:Class="EnlightenMAUI.SettingsPage"
+             x:Name="SettingsP"
              BackgroundColor="#333">
 
     <ContentPage.BindingContext>
@@ -365,6 +367,51 @@
                     </StackLayout>
 
                 </StackLayout>
+
+                <Border 
+                    StrokeShape="RoundRectangle 10"
+                    IsVisible="{Binding unitHasEEPROMCache}"
+                    Padding="20,12"
+                    Margin="5"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center">
+
+                    <Border.Behaviors>
+                        <toolkit:TouchBehavior 
+                            BindingContext="{Binding Source={x:Reference SettingsP}, Path=BindingContext}"
+                            PressedBackgroundColor="Teal"
+                            LongPressCommand="{Binding deleteEEPROMCacheCmd}"
+                            DefaultAnimationDuration="150"
+                            DefaultAnimationEasing="{x:Static Easing.CubicInOut}"
+                            PressedAnimationDuration="700"
+                            LongPressDuration="750"
+                            PressedScale="0.98"
+                            PressedOpacity="0.7" />
+                    </Border.Behaviors>
+
+                    <Label  Text="Clear Unit EEPROM Cache"
+                            FontAttributes="Bold"
+                            TextColor="#ccc"
+                            FontSize="Medium"
+                            HorizontalOptions="Center" />
+                </Border>
+
+<!--
+                <Button FontSize="Medium" Text="Clear Unit EEPROM Cache" HorizontalOptions="Center">
+                    <Button.Behaviors>
+                        <toolkit:TouchBehavior
+                            DefaultAnimationDuration="750"
+                            DefaultAnimationEasing="{x:Static Easing.CubicInOut}"
+                            PressedOpacity="0.6"
+                            PressedBackgroundColor="DarkRed"
+                            BindingContext="{Binding Source={x:Reference SettingsP}, Path=BindingContext}"
+                            LongPressDuration="750"
+                            LongPressCommand="{Binding Path=increaseEEPROMCountCommand}"/>
+
+                    </Button.Behaviors>
+                    
+                </Button>
+-->
             </StackLayout>
         </ScrollView>
     </Grid>

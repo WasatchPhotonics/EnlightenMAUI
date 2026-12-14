@@ -51,12 +51,16 @@ namespace EnlightenMAUI.ViewModels
         Spectrometer spec = BluetoothSpectrometer.getInstance();
         Logger logger = Logger.getInstance();
         bool initialized = false;
+        public delegate void ToastNotification(string msg);
+        public event ToastNotification notifyToast;
 
         public ObservableCollection<string> paramSets
         {
             get => _paramSets;
         }
-            
+
+        public Command deleteEEPROMCacheCmd { get; private set; }
+
         static ObservableCollection<string> _paramSets = new ObservableCollection<string>()
         {
             "Default",
@@ -174,12 +178,33 @@ namespace EnlightenMAUI.ViewModels
 
             Spectrometer.NewConnection += handleNewSpectrometer;
             settings.ConfigLoaded += Settings_ConfigLoaded;
+            deleteEEPROMCacheCmd = new Command(() => { _ = deleteEEPROMCache(); });
+            checkEEPROMCacheStatus();
 
             if (settings.initialized)
                 initialized = true;
 
             //setConfigurationFromFile();
         }
+
+        async Task<bool> deleteEEPROMCache()
+        {
+            //Logger.getInstance().info("triggered EEPROM count");
+            bool isDeleted = await settings.deleteEEPROMCache();
+
+            if (isDeleted)
+            {
+                unitHasEEPROMCache = false;
+                notifyToast($"EEPROM cache for {spec.eeprom.serialNumber} has been deleted");
+            }
+            else
+            {
+                notifyToast($"EEPROM cache deletion failed");
+            }
+
+            return isDeleted;
+        }
+
 
         private void Settings_ConfigLoaded(object sender, Settings e)
         {
@@ -191,6 +216,7 @@ namespace EnlightenMAUI.ViewModels
         void handleNewSpectrometer(object sender, Spectrometer e)
         {
             spec = e;
+            checkEEPROMCacheStatus();
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(integrationTimeMS)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(gainDb)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(scansToAverage)));
@@ -206,6 +232,11 @@ namespace EnlightenMAUI.ViewModels
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(verticalROIStartLine)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(verticalROIStopLine)));
 
+        }
+
+        async Task checkEEPROMCacheStatus()
+        {
+            unitHasEEPROMCache = await spec.checkCachedEEPROM();
         }
 
 
@@ -503,6 +534,17 @@ namespace EnlightenMAUI.ViewModels
                 Preferences.Set("autoSave", value);
             }
         }
+
+        public bool unitHasEEPROMCache
+        {
+            get => settings.unitHasEEPROMCache;
+            set
+            {
+                settings.unitHasEEPROMCache = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(unitHasEEPROMCache)));
+            }
+        }
+
 
         ////////////////////////////////////////////////////////////////////////
         // Authentication 

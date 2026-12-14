@@ -146,6 +146,15 @@ namespace EnlightenMAUI.Models
             await File.WriteAllTextAsync(EEPROMPath, jtw.ToString());
         }
 
+        public async Task<bool> checkCachedEEPROM()
+        {
+            string EEPROMPath = PlatformUtil.getSpectrometerEEPROMPath(eeprom.serialNumber);
+            if (File.Exists(EEPROMPath))
+                return true;
+            else
+                return false;
+        }
+
         public async Task<bool> loadCachedEEPROM()
         {
             string EEPROMPath = PlatformUtil.getSpectrometerEEPROMPath(eeprom.serialNumber);
@@ -160,6 +169,20 @@ namespace EnlightenMAUI.Models
                 eeprom.setFromJSON(json.EEPROM);
 
                 return true;
+            }
+
+            return false;
+        }
+
+        public async Task<bool> deleteCachedEEPROM()
+        {
+            string EEPROMPath = PlatformUtil.getSpectrometerEEPROMPath(eeprom.serialNumber);
+            if (File.Exists(EEPROMPath))
+            {
+                File.Delete(EEPROMPath);
+                await Task.Delay(200);
+
+                return !File.Exists(EEPROMPath);
             }
 
             return false;

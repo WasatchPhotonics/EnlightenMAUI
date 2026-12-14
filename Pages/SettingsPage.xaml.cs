@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using EnlightenMAUI.ViewModels;
+using EnlightenMAUI.Common;
 using EnlightenMAUI.Models;
 
 namespace EnlightenMAUI;
@@ -19,5 +20,6 @@ public partial class SettingsPage : ContentPage
 
         svm = (SettingsViewModel)BindingContext; 
         svm?.loadSettings();
+        svm.notifyToast += (string msg) => Util.toast(msg); // MZ: iOS needs View
     }
 }
