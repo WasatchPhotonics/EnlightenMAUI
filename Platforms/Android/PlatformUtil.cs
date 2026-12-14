@@ -1489,6 +1489,11 @@ internal class PlatformUtil
         Java.IO.File initial = new Java.IO.File(path);
         unzipPath = Path.Join(unzipPath, initial.Name.Split('.')[0]);
 
+        if (Path.Exists(unzipPath))
+        {
+            System.IO.Directory.Delete(unzipPath, true);
+        }
+
         await Unzip(path,unzipPath);
         Java.IO.File unzipped = new Java.IO.File(unzipPath);
 

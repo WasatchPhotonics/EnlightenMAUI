@@ -303,6 +303,9 @@ public class Util
     // GUI Utilities
     ////////////////////////////////////////////////////////////////////////
 
+    IToast activeToast = null; 
+    CancellationTokenSource toastCancellation = new CancellationTokenSource();
+
     // View is there for iOS (Android doesn't need it)
     public static async void toast(string msg, View view = null)
     {

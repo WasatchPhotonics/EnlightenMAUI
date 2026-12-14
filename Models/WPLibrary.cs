@@ -13,6 +13,7 @@ using EnlightenMAUI.Platforms;
 using System.Reflection.Metadata;
 using Telerik.Licensing.Json;
 
+
 #if USE_DECON
 using Deconvolution = DeconvolutionMAUI;
 #endif
@@ -631,10 +632,11 @@ namespace EnlightenMAUI.Models
             }
         }
         
-        public async Task importLibrary(string path)
+        public async Task<bool> importLibrary(string path)
         {
             var data = await PlatformUtil.ImportLibrary(path);
-            
+            bool dataAdded = false;
+
             if (data != null && data.Count > 0)
             {
                 foreach (string sample in data.Keys)
@@ -642,9 +644,12 @@ namespace EnlightenMAUI.Models
                     if (!library.ContainsKey(sample))
                     {
                         await handleSampleImport(sample, data[sample].data.Item1, data[sample].data.Item2, data[sample].metadata);
+                        dataAdded = true;
                     }
                 }
             }
+
+            return dataAdded;
         }
 
         public async Task handleSampleImport(string sample, List<double> wavenumbers, List<double> intensities, Dictionary<string, string> metadata)
@@ -676,6 +681,12 @@ namespace EnlightenMAUI.Models
 
             foreach (string sample in library.Keys)
             {
+                if (sample == null)
+                {
+                    logger.debug("ignoring null library entry");
+                    continue;
+                }
+
                 double score = Common.Util.pearsonLibraryMatch(spectrum, library[sample], smooth: !PlatformUtil.transformerLoaded, leftTrim: settings.leftTrim);
                 logger.info($"{sample} score: {score}");
                 scores[sample] = score;

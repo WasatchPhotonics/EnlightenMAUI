@@ -1392,7 +1392,7 @@ public class BluetoothSpectrometer : Spectrometer
                 if (badSignalCount > MAX_BAD_SIGNAL_COUNT)
                 {
                     DisconnectTriggered.Invoke(this, this);
-                    raiseToast("Spectrometer disconnected due to poor signal. Re-pair needed to collect data");
+                    raiseToast("Spectrometer disconnected due to poor signal. Re-pair to collect data");
                 }
                 else if (badSignalCount > 2)
                 {

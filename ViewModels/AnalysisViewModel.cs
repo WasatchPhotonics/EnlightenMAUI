@@ -545,18 +545,29 @@ namespace EnlightenMAUI.ViewModels
                     logger.info("trying to import {0}", result.FullPath);
                     if (library is WPLibrary)
                     {
-                        await (library as WPLibrary).importLibrary(result.FullPath);
-                        MainThread.BeginInvokeOnMainThread(() =>
+                        bool dataAdded = await (library as WPLibrary).importLibrary(result.FullPath);
+
+                        if (dataAdded)
                         {
-                            notifyToast?.Invoke("Library import completed successfully");
-                        });
+                            MainThread.BeginInvokeOnMainThread(() =>
+                            {
+                                notifyToast?.Invoke("Library import completed successfully");
+                            });
+                        }
+                        else
+                        {
+                            MainThread.BeginInvokeOnMainThread(() =>
+                            {
+                                notifyToast?.Invoke("Library import failed: all compounds already in library");
+                            });
+                        }
                     }
                 }
             }
             catch (Exception ex)
             {
                 // The user canceled or something went wrong
-                notifyToast?.Invoke("Library import failed");
+                notifyToast?.Invoke("Library import failed for unknown reason");
             }
 
 
