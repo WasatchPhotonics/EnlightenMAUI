@@ -161,6 +161,8 @@ public class BluetoothViewModel : INotifyPropertyChanged
     {
         if (spec != null && spec is BluetoothSpectrometer)
         {
+            //var parameters = new ConnectParameters(autoConnect: true, forceBleTransport: true);
+            //bleDevice.device.UpdateConnectionParameters(parameters);
             spec.raiseToast("Bluetooth® LE connection lost. Re-pair needed to collect data");
             await doDisconnectAsync(true);
         }
@@ -747,7 +749,9 @@ public class BluetoothViewModel : INotifyPropertyChanged
             {
                 // Step 5: actually try to connect
                 logger.debug($"BVM.doConnectAsync[Step 5]: calling adapter.ConnectToDeviceAsync");
-                var parameters = new ConnectParameters(autoConnect: true, forceBleTransport: true); //, connectionParameterSet: conn);
+
+                //auto connect seems to be causing more problems than its worth, so turned off for now (may put it in settings)
+                var parameters = new ConnectParameters(autoConnect: false, forceBleTransport: true); //, connectionParameterSet: conn);
                 await adapter.ConnectToDeviceAsync(bleDevice.device, parameters);
 
                 // Step 5a: verify connection

@@ -60,6 +60,11 @@ public class BLEDevice : INotifyPropertyChanged
         }
     }
 
+    public void disconnect()
+    {
+        device.UpdateConnectionParameters();
+    }
+
     public double rssi
     {
         get

@@ -67,21 +67,14 @@
             <Image Source="Images/laser.svg" Opacity="0.75" IsVisible="{Binding laserEnabled}" WidthRequest="250" HorizontalOptions="Center" VerticalOptions="Center" ZIndex="2"/>
 
         </Grid>
+        
         <Grid Grid.Row="2" HorizontalOptions="Fill" VerticalOptions="End" IsEnabled="{Binding paired}">
 
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <!--      ProgressBar       -->
                 <RowDefinition Height="Auto"/>
-                <!--      Match Result      -->
-                <RowDefinition Height="Auto"/>
                 <!--  Laser Acquire Dark    -->
-                <RowDefinition Height="Auto"/>
-                <!-- Save Upload Add Clear  -->
-                <RowDefinition Height="Auto"/>
-                <!-- Acquisition Parameters -->
-                <RowDefinition Height="Auto"/>
-                <!--         Flags          -->
             </Grid.RowDefinitions>
 
             <Grid.ColumnDefinitions>
@@ -92,21 +85,11 @@
             <ProgressBar Grid.Row="0" Grid.Column="0" Progress="{Binding acquisitionProgress}" ProgressColor="{Binding progressBarColor}"/>
             <!-- ProgressColor="#2994d3"/> -->
 
-            <!-- Match Result -->
-            <StackLayout Grid.Row="1" IsVisible="False" HorizontalOptions="FillAndExpand" Spacing="10" Margin="5"  Orientation="Vertical">
-                <ActivityIndicator IsVisible="{Binding waitingForMatch}" Color="#27c0a1" IsRunning="{Binding waitingForMatch}"/>
-                <StackLayout Orientation="Horizontal" Spacing="5" Margin="5" HorizontalOptions="StartAndExpand">
-                    <CheckBox IsChecked="{Binding displayMatch}" IsVisible="{Binding hasMatch}" HorizontalOptions="Start" VerticalOptions="Center"/>
-                    <Label TextColor="#ccc" Text="{Binding matchResult}" IsVisible="{Binding hasMatch}" FontSize="Medium" HorizontalTextAlignment="Start" HorizontalOptions="FillAndExpand" VerticalOptions="Center"/>
-                </StackLayout>
-                <Label TextColor="#ccc" Text="{Binding deconResult}" IsVisible="{Binding hasDecon}" HorizontalTextAlignment="Center" HorizontalOptions="CenterAndExpand"/>
-            </StackLayout>
-
             <!-- Command buttons -->
 
-            <Grid   HorizontalOptions="CenterAndExpand" 
+            <Grid   HorizontalOptions="Fill" 
                 IsVisible="{Binding manualModeEnabled}" 
-                Grid.Row="2" 
+                Grid.Row="1" 
                 Grid.Column="0" 
                 Margin="3">
 
@@ -224,12 +207,11 @@
                 </FlexLayout>
             </Grid>
 
-            <!-- Command buttons -->
-            <Grid   HorizontalOptions="Center" 
+            <Grid   HorizontalOptions="Fill" 
                 IsVisible="{Binding manualModeDisabled}" 
-                Grid.Row="2" 
+                Grid.Row="1" 
                 Grid.Column="0" 
-                Margin="10, 0, 10, 0">
+                Margin="5, 0, 5, 0">
 
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
@@ -277,36 +259,64 @@
                     ImageSource="Images/laser.svg"
                     ContentLayout="Right, 3"/>
 
-                <StackLayout IsVisible="{Binding laserArmed}"
-                            Grid.Column="0"
-                            Orientation="Horizontal"
-                            HorizontalOptions="Fill">
+                <Label Text="Perform PS Standard Correction?" TextColor="#eee" IsVisible="{Binding polyCorrectionStep}" HorizontalOptions="Center" FontSize="16" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" Margin="5"/>
+                <Button Text="Skip" FontSize="16" IsVisible="{Binding polyCorrectionStep}" Command="{Binding denyPSCmd}" WidthRequest="100" Grid.Row="2" Margin="10" Grid.Column="0"/>
+                <Button Text="Confirm" FontSize="16" IsVisible="{Binding polyCorrectionStep}" Command="{Binding confirmPSCmd}" WidthRequest="100" Grid.Row="2" Margin="10" Grid.Column="2"/>
 
-                    <!-- Add -->
-                    <ImageButton    Margin="2" 
+
+                <Grid IsVisible="{Binding laserArmed}"
+                      HorizontalOptions="Fill"
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Grid.RowSpan="3"
+                        Grid.ColumnSpan="3">
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0"
+                          HorizontalOptions="End"
+                          VerticalOptions="Center"
+                            Margin="2">
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Add -->
+                        <ImageButton    
+                                Grid.Column="0"
+                                Margin="5" 
                                 CornerRadius="25"
                                 WidthRequest="50"
                                 HeightRequest="50"
+                                HorizontalOptions="Center"
                                 Command="{Binding addCmd}" 
                                 IsEnabled="{Binding hasSpectrum}"
                                 Source="Images/eye.svg" 
                                 BackgroundColor="#515151"/>
 
-                    <!-- Clear -->
-                    <ImageButton    Margin="2" 
+                        <!-- Clear -->
+                        <ImageButton    
+                                Grid.Column="1"
+                                Margin="5" 
                                 CornerRadius="25"
                                 WidthRequest="50"
                                 HeightRequest="50"
+                                HorizontalOptions="Center"
                                 Command="{Binding clearCmd}"
                                 IsEnabled="{Binding hasTraces}"
                                 Source="Images/eraser.svg" 
                                 BackgroundColor="#515151"/>
+                    </Grid>
 
-                </StackLayout>
 
-                <Grid Grid.Column="1">
-                    <Border IsVisible="{Binding laserArmed}"
-                        Margin="10,0,10,5"
+                    <Grid Grid.Column="1" Margin="5" VerticalOptions="Center">
+                        <Border 
                         Stroke="#515151"
                         HorizontalOptions="Center"
                         Background="Transparent"
@@ -314,65 +324,54 @@
                         WidthRequest="80"
                         HeightRequest="80"
                         StrokeShape="Ellipse 80,80">
-                        <Button HeightRequest="70"
+                            <Button HeightRequest="70"
                             Command="{Binding acquireCmd}"
                             IsEnabled="{Binding readyToCollect}"
                             BackgroundColor="{Binding acquireButtonBackgroundColor}"
                             CornerRadius="35"
                             WidthRequest="70"/>
-                    </Border>
+                        </Border>
 
-                    <Image Margin="0,0,0,3" 
+                        <Image Margin="0,0,0,3" 
                            Source="Images/wp_enlighten_battery_critical.png"  
                            WidthRequest="30" 
                            HorizontalOptions="Center" 
                            IsVisible="{Binding batteryCriticalForCollection}"/>
 
+
+                    </Grid>
+
+                    <Grid   Grid.Column="2" 
+                            Margin="2,2,2,2"
+                            HorizontalOptions="Start"
+                            VerticalOptions="Center">
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackLayout Grid.Column="0" Orientation="Vertical" Margin="3,7,3,3" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Image Source="Images/wp_enlighten_charging.png" HorizontalOptions="Center" IsVisible="{Binding batteryCharging}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_critical.png" HorizontalOptions="Center" IsVisible="{Binding batteryCritical}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_25.png" HorizontalOptions="Center" IsVisible="{Binding battery25}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_50.png" HorizontalOptions="Center" IsVisible="{Binding battery50}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_75.png" HorizontalOptions="Center" IsVisible="{Binding battery75}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_100.png" HorizontalOptions="Center" IsVisible="{Binding battery100}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Label TextColor="#eee" FontSize="10" HorizontalOptions="Center" Text="{Binding batteryState}"/>
+                        </StackLayout>
+
+                        <StackLayout Grid.Column="1" Orientation="Horizontal" HorizontalOptions="Center" Margin="3,3,3,5">
+                            <Image Grid.Column="1" Margin="5" Source="Images/wp_enlighten_signal_bars1.png" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding ble1Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
+                            <Image Grid.Column="1" Margin="5" Source="Images/wp_enlighten_signal_bars2.png" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding ble2Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
+                            <Image Grid.Column="1" Margin="5" Source="Images/wp_enlighten_signal_bars3.png" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding ble3Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
+                        </StackLayout>
+
+                    </Grid>
                 </Grid>
-
-                <Label Text="Perform PS Standard Correction?" TextColor="#eee" IsVisible="{Binding polyCorrectionStep}" HorizontalOptions="Center" FontSize="16" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" Margin="5"/>
-                <Button Text="Skip" FontSize="16" IsVisible="{Binding polyCorrectionStep}" Command="{Binding denyPSCmd}" WidthRequest="100" Grid.Row="2" Margin="10" Grid.Column="0"/>
-                <Button Text="Confirm" FontSize="16" IsVisible="{Binding polyCorrectionStep}" Command="{Binding confirmPSCmd}" WidthRequest="100" Grid.Row="2" Margin="10" Grid.Column="2"/>
-
-                <StackLayout Margin="0,0,10,5"
-                            Grid.Column="2"
-                            Orientation="Horizontal"
-                            HorizontalOptions="Fill"
-                            IsVisible="{Binding laserArmed}"
-                            Spacing="5">
-
-                    <StackLayout Orientation="Vertical" Padding="0,20,0,0" VerticalOptions="Start">
-                        <Image Source="Images/wp_enlighten_charging.png" IsVisible="{Binding batteryCharging}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
-                        <Image Source="Images/wp_enlighten_battery_critical.png" IsVisible="{Binding batteryCritical}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
-                        <Image Source="Images/wp_enlighten_battery_25.png" IsVisible="{Binding battery25}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
-                        <Image Source="Images/wp_enlighten_battery_50.png" IsVisible="{Binding battery50}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
-                        <Image Source="Images/wp_enlighten_battery_75.png" IsVisible="{Binding battery75}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
-                        <Image Source="Images/wp_enlighten_battery_100.png" IsVisible="{Binding battery100}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
-                        <Label TextColor="#eee" FontSize="10" HorizontalOptions="Center" Text="{Binding batteryState}"/>
-                    </StackLayout>
-
-                    <Image Source="Images/wp_enlighten_signal_bars1.png" VerticalOptions="Center" IsVisible="{Binding ble1Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
-                    <Image Source="Images/wp_enlighten_signal_bars2.png" VerticalOptions="Center" IsVisible="{Binding ble2Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
-                    <Image Source="Images/wp_enlighten_signal_bars3.png" VerticalOptions="Center" IsVisible="{Binding ble3Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
-
-                </StackLayout>
-
             </Grid>
 
-            <StackLayout Grid.Row="3" Grid.Column="0" Margin="2">
-                <FlexLayout Wrap="Wrap" AlignItems="Center" VerticalOptions="Start" JustifyContent="Center">
-
-
-                    <!-- Upload -->
-                    <Button Margin="2" Text="Upload" Command="{Binding uploadCmd}" IsEnabled="{Binding hasSpectrum}" IsVisible="False"/>
-
-                    <!-- Match -->
-                    <Button Margin="2" Text="Match" Command="{Binding matchCmd}" IsEnabled="{Binding hasSpectrum}" IsVisible="{Binding hasMatchingLibrary}"/>
-
-                    <!-- <Button Margin="2" Text="QR" Clicked="qrScan" /> -->
-                    <!-- <Button Margin="2" Text="Photo" Clicked="photoCapture" /> -->
-                </FlexLayout>
-            </StackLayout>
+            <!-- Command buttons -->
 
         </Grid>
        

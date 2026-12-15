@@ -25,6 +25,8 @@ public class LaserState
     public bool laserActive = false;
 
     public int payloadLength { get; set; } = 7;
+    public bool pwmActive { get; set; } = false;
+    public int pwmPercent { get; set; } = 100;
 
     // While we're working out various timing and stabilization issues in FW,
     // we're just going to implment Raman Mode in SW.  However, the FW version

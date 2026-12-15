@@ -1330,8 +1330,8 @@ public class BluetoothSpectrometer : Spectrometer
 
         if (!battery.isExpired)
         {
-            logger.debug("Spectrometer.updateBatteryAsync: battery state still valid, skipping");
-            return false;
+            logger.debug("Spectrometer.updateBatteryAsync: battery state still valid, but checking anyway");
+            //return false;
         }
 
         if (!paired || characteristicsByName is null)
@@ -1439,7 +1439,7 @@ public class BluetoothSpectrometer : Spectrometer
 
         // update battery FIRST
         //logger.debug("Spectrometer.takeOneAveragedAsync: updating battery");
-        //await updateBatteryAsync();
+        await updateBatteryAsync();
 
         // for progress bar
         totalPixelsToRead = pixels; // * scansToAverage;
