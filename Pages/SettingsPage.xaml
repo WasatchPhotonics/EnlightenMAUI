@@ -169,6 +169,8 @@
                                 <RowDefinition Height="Auto"/>
                                 <!-- Match Threshold      -->
                                 <RowDefinition Height="Auto"/>
+                                <!-- Fast Match Threshold      -->
+                                <RowDefinition Height="Auto"/>
                                 <!-- SNR Threshold      -->
                             </Grid.RowDefinitions>
 
@@ -214,7 +216,7 @@
                                                      IsEnabled="{Binding advancedModeEnabled}"
                                                      Style="{StaticResource NumericInputStyle}"
                                                      StringFormat="{}{0:f2}"
-                                                     Minimum="0" Maximum="1" Step="0.1"
+                                                     Minimum="0" Maximum="1" Step="0.05"
                                                      HorizontalOptions="End">      
                                 <telerik:RadNumericInput.IncreaseButtonStyle>
                                     <Style TargetType="telerik:RadNumericInput">
@@ -228,9 +230,30 @@
                                 </telerik:RadNumericInput.DecreaseButtonStyle>
                             </telerik:RadNumericInput>
 
-                            <Label Grid.Row="9" Text="SNR Threshold" TextColor="#eee" VerticalTextAlignment="Center"/>
-                            <telerik:RadNumericInput x:Name="snrThresh" 
+                            <Label Grid.Row="9" Text="Match Threshold (fast)" TextColor="#eee" VerticalTextAlignment="Center"/>
+                            <telerik:RadNumericInput x:Name="matchThreshFast" 
                                                      Grid.Row="9"
+                                                     Value="{Binding fastMatchThreshold}" 
+                                                     IsEnabled="{Binding advancedModeEnabled}"
+                                                     Style="{StaticResource NumericInputStyle}"
+                                                     StringFormat="{}{0:f2}"
+                                                     Minimum="0" Maximum="1" Step="0.05"
+                                                     HorizontalOptions="End">      
+                                <telerik:RadNumericInput.IncreaseButtonStyle>
+                                    <Style TargetType="telerik:RadNumericInput">
+                                        <Setter Property="BackgroundColor" Value="#333"/>
+                                    </Style>
+                                </telerik:RadNumericInput.IncreaseButtonStyle>
+                                <telerik:RadNumericInput.DecreaseButtonStyle>
+                                    <Style TargetType="telerik:RadNumericInput">
+                                        <Setter Property="BackgroundColor" Value="#333"/>
+                                    </Style>
+                                </telerik:RadNumericInput.DecreaseButtonStyle>
+                            </telerik:RadNumericInput>
+
+                            <Label Grid.Row="10" Text="SNR Threshold" TextColor="#eee" VerticalTextAlignment="Center"/>
+                            <telerik:RadNumericInput x:Name="snrThresh" 
+                                                     Grid.Row="10"
                                                      Value="{Binding snrThreshold}" 
                                                      Style="{StaticResource NumericInputStyle}"
                                                      IsEnabled="{Binding advancedModeEnabled}"

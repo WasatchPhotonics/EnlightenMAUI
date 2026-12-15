@@ -277,7 +277,11 @@ public class ScopeViewModel : INotifyPropertyChanged
         {
             logger.info("returned from library match function with result {0}", result);
 
-            if (result.Item2 >= settings.matchThreshold)
+            float thresh = settings.matchThreshold;
+            if (AnalysisViewModel.getInstance().currentParamSet == "Faster")
+                thresh = settings.fastMatchThreshold;
+
+            if (result.Item2 >= thresh)
             {
                 matchCompound = result.Item1;
                 matchResult = String.Format("{0} : {1:f2}", result.Item1, result.Item2);
@@ -1831,7 +1835,11 @@ public class ScopeViewModel : INotifyPropertyChanged
         {
             logger.info("returned from library match function with result {0}", result);
 
-            if (result.Item2 >= settings.matchThreshold)
+            float thresh = settings.matchThreshold;
+            if (AnalysisViewModel.getInstance().currentParamSet == "Faster")
+                thresh = settings.fastMatchThreshold;
+
+            if (result.Item2 >= thresh)
             {
                 matchCompound = result.Item1;
                 matchResult = String.Format("{0} : {1:f2}", result.Item1, result.Item2);

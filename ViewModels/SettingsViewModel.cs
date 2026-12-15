@@ -17,6 +17,7 @@ namespace EnlightenMAUI.ViewModels
     {
         public Dictionary<string, AutoRamanParameters> AutoParameters;
         public double  MatchThereshold;
+        public double FastMatchThreshold;
         public int SNRThreshold;
         public int LeftTrim;
         public string lastSpecDate;
@@ -209,6 +210,7 @@ namespace EnlightenMAUI.ViewModels
         private void Settings_ConfigLoaded(object sender, Settings e)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(snrThreshold)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(fastMatchThreshold)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(matchThreshold)));
             initialized = true;
         }
@@ -427,6 +429,18 @@ namespace EnlightenMAUI.ViewModels
             {
                 settings.matchThreshold = (float)value;
                 Preferences.Set("matchThreshold", (float)value);
+                if (initialized)
+                    updateConfigFile();
+            }
+        }
+
+        public decimal fastMatchThreshold
+        {
+            get => (decimal)settings.fastMatchThreshold;
+            set
+            {
+                settings.fastMatchThreshold = (float)value;
+                Preferences.Set("fastMatchThreshold", (float)value);
                 if (initialized)
                     updateConfigFile();
             }
