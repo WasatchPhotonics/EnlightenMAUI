@@ -15,6 +15,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Timers;
+using static Microsoft.Maui.ApplicationModel.Permissions;
 
 namespace EnlightenMAUI.ViewModels;
 
@@ -137,6 +138,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
         scanUSBCmd = new Command(() => { _ = doUSBScanAsync(); });
         connectCmd = new Command(() => { _ = doConnectOrDisconnectAsync(); });
         connectUSBCmd = new Command(() => { _ = doConnectOrDisconnectUSBAsync(); });
+        Spectrometer.disconnectComplete += bvm_triggeredDisconnect;
 
         logger.debug("BVM.ctor: initial disconnection");
         Task<bool> task = doDisconnectAsync(true);
@@ -711,6 +713,49 @@ public class BluetoothViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(connectButtonBackgroundColor)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(buttonConnectText)));
         return true;
+    }
+
+    private async void bvm_triggeredDisconnect(object sender, Spectrometer e)
+    {
+        if (spec == null)
+            spec = BluetoothSpectrometer.getInstance();
+
+        if (spec == null || !(spec is BluetoothSpectrometer))
+            return;
+
+        if (bleDevice is null && (spec as BluetoothSpectrometer).bleDevice is null)
+        {
+            logger.error("BVM.doDisconnectAsync: attempt to disconnect without bleDevice");
+            BLEDevice.paired = false;
+        }
+
+        try
+        {
+            if (!((spec as BluetoothSpectrometer).bleDevice is null))
+            {
+                // See https://github.com/xabre/xamarin-bluetooth-le/issues/311
+                // I'm getting an exception but looking at the rpi it works
+                // Using await hangs infinitely here though
+                logger.debug("BVM.doDisconnectAsync: attempting to disconnect spec.bleDevice.device");
+                var device = (spec as BluetoothSpectrometer).bleDevice.device;
+                (spec as BluetoothSpectrometer).bleDevice = null;
+                await adapter.DisconnectDeviceAsync(device);
+            }
+            else
+            {
+                logger.debug("BVM.doDisconnectAsync: attempting to disconnect bleDevice.device");
+                await adapter.DisconnectDeviceAsync(bleDevice.device);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"BVM.doDisconnectAsync: caught exception while disconnecting: {ex.Message}");
+        }
+
+        await Task.Delay(500);
+
+        logger.debug("BVM.doDisconnectAsync: done");
+        BLEDevice.paired = false;
     }
 
     /*

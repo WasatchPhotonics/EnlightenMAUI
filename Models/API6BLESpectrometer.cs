@@ -49,7 +49,7 @@ public class API6BLESpectrometer : Spectrometer
         reset();
     }
 
-    public override void disconnect()
+    public override void disconnect(bool sendInvoke = true)
     {
         logger.debug("Spectrometer.disconnect: start");
         laserEnabled = false;

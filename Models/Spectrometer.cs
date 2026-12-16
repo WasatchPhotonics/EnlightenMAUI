@@ -70,7 +70,7 @@ namespace EnlightenMAUI.Models
 
         public static EventHandler<Spectrometer> disconnectComplete;
 
-        public abstract void disconnect();
+        public abstract void disconnect(bool sendInvoke = true);
 
         public abstract void reset();
 

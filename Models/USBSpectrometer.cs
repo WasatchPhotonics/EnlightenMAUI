@@ -1,12 +1,12 @@
-﻿using System;
+﻿using CommunityToolkit.Maui.Converters;
+using EnlightenMAUI.Common;
+using EnlightenMAUI.Platforms;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
-using CommunityToolkit.Maui.Converters;
-using EnlightenMAUI.Common;
-using EnlightenMAUI.Platforms;
 
 namespace EnlightenMAUI.Models
 {
@@ -85,12 +85,26 @@ namespace EnlightenMAUI.Models
             //instance.connect();
         }
 
-        public override void disconnect()
+        public override void disconnect(bool sendInvoke = true)
         {
+            laserEnabled = false;
             usbWrapper.disconnect();
             paired = false;
             logger.info("closed usb device");
-            disconnectComplete.Invoke(this, this);
+            if (sendInvoke)
+                disconnectComplete.Invoke(this, this);
+        }
+
+        public void silentDisconnect() => disconnect(false);
+
+        public async Task reconnect()
+        {
+            bool ok = await PlatformUSB.doConnectOrDisconnectUSBAsync(null, null);
+            if (ok)
+            {
+                paired = true;
+                NewConnection.Invoke(this, USBSpectrometer.getInstance());
+            }
         }
 
         public async Task<bool> initAsync()

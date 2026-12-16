@@ -86,7 +86,7 @@ public class BluetoothSpectrometer : Spectrometer
         reset();
     }
 
-    public override void disconnect()
+    public override void disconnect(bool sendInvoke = true)
     {
         logger.debug("Spectrometer.disconnect: start");
         laserEnabled = false;
@@ -1409,12 +1409,17 @@ public class BluetoothSpectrometer : Spectrometer
     public async Task updateRSSI()
     {
         int badSignalCount = 0;
+        int count = 0;
+        int logInterval = 5000;
+        int checkInterval = 500;
 
         while (paired)
         {
-            logger.debug("current RSSI {0}", rssi);
+            if (count % (logInterval / checkInterval) == 0)
+                logger.debug("current RSSI {0}", rssi);
             NotifyPropertyChanged("rssi");
-            await Task.Delay(500); 
+            await Task.Delay(checkInterval);
+            ++count;
             if (rssi < RSSI_LIMIT)
             {
                 ++badSignalCount;

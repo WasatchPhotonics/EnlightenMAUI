@@ -10,10 +10,11 @@ using System.Text;
 using static Android.Widget.GridLayout;
 using AndrApp = Android.App;
 using EnlightenMAUI.ViewModels;
+using Android.Text;
 
 namespace EnlightenMAUI.Platforms
 {
-    public  class USBWrapper
+    public class USBWrapper
     {
         Logger logger = Logger.getInstance();
         static UsbDeviceConnection udc;
@@ -37,8 +38,10 @@ namespace EnlightenMAUI.Platforms
 
         public void disconnect()
         {
-            udc.ReleaseInterface(acc.GetInterface(0));
-            //udc.Close();
+            UsbInterface intf = acc.GetInterface(0);
+            if (intf != null)
+                udc.ReleaseInterface(acc.GetInterface(0));
+            udc.Close();
         }
 
         public bool connect()
@@ -394,6 +397,7 @@ namespace EnlightenMAUI.Platforms
                             logger.debug("invoking new connection");
                         }
                         logger.debug("init complete setting instance and paired");
+                        usbSpectrometer.paired = true;
                         USBSpectrometer.setInstance(usbSpectrometer);
                         USBViewDevice.paired = true;
                         return ok;
