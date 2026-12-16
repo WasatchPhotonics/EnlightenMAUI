@@ -16,7 +16,7 @@ namespace EnlightenMAUI.ViewModels
     public class PersistentSettings
     {
         public Dictionary<string, AutoRamanParameters> AutoParameters;
-        public double  MatchThereshold;
+        public double  MatchThreshold;
         public double FastMatchThreshold;
         public int SNRThreshold;
         public int LeftTrim;

@@ -56,7 +56,7 @@ public class Settings : INotifyPropertyChanged
         get => _fastMatchThreshold;
         set
         {
-            logger.info("setting match thresh to {0:f2}", value);
+            logger.info("setting fast match thresh to {0:f2}", value);
             _fastMatchThreshold = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(fastMatchThreshold)));
         }
@@ -344,7 +344,7 @@ public class Settings : INotifyPropertyChanged
                 }
             }
 
-            matchThreshold = (float)json.MatchThereshold;
+            matchThreshold = (float)json.MatchThreshold;
             fastMatchThreshold = (float)json.FastMatchThreshold;
             snrThreshold = json.SNRThreshold;
             leftTrim = json.LeftTrim;
@@ -406,8 +406,8 @@ public class Settings : INotifyPropertyChanged
 
         jtw.closeBlock();
 
-        jtw.writePair("MatchThereshold", matchThreshold, null);
-        jtw.writePair("FastMatchThereshold", fastMatchThreshold, null);
+        jtw.writePair("MatchThreshold", matchThreshold, null);
+        jtw.writePair("FastMatchThreshold", fastMatchThreshold, null);
         jtw.writePair("SNRThreshold", snrThreshold);
         jtw.writePair("LeftTrim", leftTrim);
         jtw.writePair("specCount", specCount);
