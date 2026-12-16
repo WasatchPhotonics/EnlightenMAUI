@@ -10,6 +10,29 @@ using EnlightenMAUI.Platforms;
 
 namespace EnlightenMAUI.Models
 {
+    class UInt40
+    {
+        public ushort LSW { get; private set; }
+        public ushort MidW { get; private set; }
+        public byte MSB { get; private set; }
+        public byte[] buf { get; private set; }
+
+        public UInt40(UInt64 value)
+        {
+            // if we have to do this twice, make a UInt40 class
+            const UInt64 max = (((UInt64)1) << 40) - 1;
+            if (value > max)
+                throw new ArgumentOutOfRangeException();
+
+            LSW = (ushort)(value & 0xffff);         // least-significant word
+            MidW = (ushort)((value >> 16) & 0xffff); // next-least significant word
+            MSB = (byte)(value >> 32);              // most-significant byte
+
+            buf = new byte[1];
+            buf[0] = MSB;
+        }
+    }
+
     public class USBSpectrometer : Spectrometer
     {
         public const byte HOST_TO_DEVICE = 0x40;
@@ -269,6 +292,50 @@ namespace EnlightenMAUI.Models
                 }
             }
         }
+
+        public override bool pwmEnabled
+        {
+            get => _pwmEnabled;
+            set
+            {
+                if (value !=  _pwmEnabled)
+                    sendCmd(Opcodes.SET_LASER_MOD_ENABLE, (ushort)((_pwmEnabled = value) ? 1 : 0));
+                if (pwmPercent == 1000 && value)
+                    pwmPercent = 100;
+            }
+        }
+        bool _pwmEnabled = false;
+
+        public override ushort pwmPercent 
+        {
+            get => _pwmPercent;
+            set
+            {
+                if (value != _pwmPercent)
+                {
+                    if (value >= 100)
+                    {
+                        _pwmPercent = 100;
+                    }
+                    else
+                        _pwmPercent = value;
+
+                    UInt64 periodUS = 1000;
+                    UInt64 widthUS = (UInt64)(_pwmPercent * 10);
+
+                    UInt40 val = new UInt40(periodUS);
+                    if (!periodInit)
+                        sendCmd(Opcodes.SET_LASER_MOD_PERIOD, val.LSW, val.MidW, val.buf);
+                    periodInit = true;
+
+                    UInt40 valWidth = new UInt40(widthUS);
+                    sendCmd(Opcodes.SET_LASER_MOD_PULSE_WIDTH, valWidth.LSW, valWidth.MidW, valWidth.buf);
+                }
+            }
+        }
+        //starting as marker value to make sure we set to full power when PWM is initially enabled at 100%
+        ushort _pwmPercent = 1000;
+        bool periodInit = false;
 
         async Task syncParams()
         {

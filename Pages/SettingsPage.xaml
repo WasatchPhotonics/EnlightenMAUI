@@ -141,6 +141,27 @@
 
                         </StackLayout>
 
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <Label  Grid.Column="0" VerticalOptions="Center"  Text="Enable Laser Modulation" TextColor="#eee" />
+                            <Switch Grid.Column="1" VerticalOptions="Center" HorizontalOptions="End" Style="{StaticResource SwitchStyle}" IsEnabled="True" IsToggled="{Binding pwmEnabled}" />
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Label  Grid.Column="0" VerticalOptions="Center"  Text="Laser Power(%)" TextColor="#eee" />
+                            <Slider Grid.Column="1" Margin="2" VerticalOptions="Center" IsEnabled="{Binding pwmEnabled}" HorizontalOptions="Fill" Minimum="1" Maximum="100" Value="{Binding pwmPercent}"/>
+                            <Label Grid.Column="2" FontSize="12" VerticalOptions="Center" TextColor="#eee" Text="{Binding pwmPercS}" MinimumWidthRequest="25"/>
+                        </Grid>
+
                     </StackLayout>
 
                     

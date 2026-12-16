@@ -218,10 +218,13 @@ namespace EnlightenMAUI.ViewModels
         void handleNewSpectrometer(object sender, Spectrometer e)
         {
             spec = e;
+            pwmEnabled = false;
             checkEEPROMCacheStatus();
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(integrationTimeMS)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(gainDb)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(scansToAverage)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmPercent)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmPercS)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(useHorizontalROI)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(autoDarkEnabled)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(autoRamanEnabled)));
@@ -320,6 +323,30 @@ namespace EnlightenMAUI.ViewModels
                     spec.scansToAverage = value;
             }
         }
+
+        public bool pwmEnabled
+        {
+            get => spec.pwmEnabled;
+            set
+            {
+                spec.pwmEnabled = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmEnabled)));
+            }
+
+        }
+
+        public ushort pwmPercent
+        {
+            get => spec.pwmPercent;
+            set
+            {
+                spec.pwmPercent = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmPercent)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmPercS)));
+            }
+        }
+
+        public string pwmPercS => pwmPercent.ToString();
 
         ////////////////////////////////////////////////////////////////////////
         // misc acquisition parameters

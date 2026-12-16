@@ -1273,6 +1273,36 @@ public class BluetoothSpectrometer : Spectrometer
         }
     }
 
+    public override ushort pwmPercent
+    {
+        get => laserState.pwmPercent;
+        set
+        {
+            if (laserState.pwmPercent != value)
+            {
+                laserState.pwmPercent = value;
+                _ = syncLaserStateAsync();
+            }
+            else
+                logger.debug($"Spectrometer.laserDelayMS: already {value}");
+        }
+    }
+
+    public override bool pwmEnabled 
+    {
+        get => laserState.pwmEnabled;
+        set
+        {
+            if (laserState.pwmEnabled != value)
+            {
+                laserState.pwmEnabled = value;
+                _ = syncLaserStateAsync();
+            }
+            else
+                logger.debug($"Spectrometer.laserDelayMS: already {value}");
+        }
+    }
+
     internal override async Task<bool> syncLaserStateAsync(bool readFirst = false)
     {
         logger.debug("Spectrometer.syncLaserStateAsync: start");

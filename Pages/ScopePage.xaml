@@ -13,7 +13,6 @@
     </ContentPage.BindingContext>
 
     <Grid>
-
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -143,10 +142,29 @@
                 <Button Text="Skip" FontSize="16" IsVisible="{Binding polyCorrectionStep}" Command="{Binding denyPSCmd}" WidthRequest="100" Grid.Row="1" Margin="10" Grid.Column="0"/>
                 <Button Text="Confirm" FontSize="16" IsVisible="{Binding polyCorrectionStep}" Command="{Binding confirmPSCmd}" WidthRequest="100" Grid.Row="1" Margin="10" Grid.Column="2"/>
 
-                <FlexLayout IsVisible="{Binding laserArmed}" Wrap="NoWrap"  Grid.ColumnSpan="3" Margin="2" AlignItems="Stretch"  VerticalOptions="Fill" JustifyContent="SpaceBetween">
+                <Grid IsVisible="{Binding laserArmed}" Grid.ColumnSpan="3" Margin="2"  VerticalOptions="Fill">
 
-                    <!-- Laser -->
-                    <ImageButton    Margin="2" 
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*"/>
+                        <ColumnDefinition Width="2*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Margin="3" Grid.Column="0"  VerticalOptions="Fill" HorizontalOptions="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        
+                        <!-- Laser -->
+                        <ImageButton    
+                                Grid.Column="0"
+                                Grid.Row="0"
+                                Margin="5,3" 
                                 CornerRadius="25"
                                 WidthRequest="50"
                                 HeightRequest="50"
@@ -155,8 +173,11 @@
                                 BackgroundColor="{Binding laserButtonBackgroundColor}" />
 
 
-                    <!-- Acquire -->
-                    <ImageButton    Margin="2" 
+                        <!-- Acquire -->
+                        <ImageButton    
+                                Grid.Column="1"
+                                Grid.Row="0"
+                                Margin="5,3" 
                                 CornerRadius="25"
                                 WidthRequest="50"
                                 HeightRequest="50"
@@ -164,16 +185,22 @@
                                 Source="Images/apeture.svg"
                                 BackgroundColor="{Binding acquireButtonBackgroundColor}" />
 
-                    <!-- Dark -->
-                    <ImageButton    Margin="2" 
+                        <!-- Dark -->
+                        <ImageButton    
+                                Grid.Column="2"
+                                Grid.Row="0"
+                                Margin="5,3" 
                                 CornerRadius="25"
                                 WidthRequest="50"
                                 HeightRequest="50"
                                 Command="{Binding darkCmd}"
                                 Source="Images/bulb_dark.svg"
                                 BackgroundColor="{Binding darkButtonBackgroundColor}" />
-                    <!-- Save -->
-                    <ImageButton    Margin="2" 
+                        <!-- Save -->
+                        <ImageButton    
+                                Grid.Column="0"
+                                Grid.Row="1"
+                                Margin="5,3" 
                                 CornerRadius="25"
                                 WidthRequest="50"
                                 HeightRequest="50"
@@ -183,8 +210,11 @@
                                 BackgroundColor="#515151"/>
 
 
-                    <!-- Add -->
-                    <ImageButton    Margin="2" 
+                        <!-- Add -->
+                        <ImageButton        
+                                Grid.Column="1"
+                                Grid.Row="1"
+                                Margin="5,3" 
                                 CornerRadius="25"
                                 WidthRequest="50"
                                 HeightRequest="50"
@@ -193,8 +223,11 @@
                                 Source="Images/eye.svg" 
                                 BackgroundColor="#515151"/>
 
-                    <!-- Clear -->
-                    <ImageButton    Margin="2" 
+                        <!-- Clear -->
+                        <ImageButton        
+                                Grid.Column="2"
+                                Grid.Row="1"
+                                Margin="5,3" 
                                 CornerRadius="25"
                                 WidthRequest="50"
                                 HeightRequest="50"
@@ -202,9 +235,37 @@
                                 IsEnabled="{Binding hasTraces}"
                                 Source="Images/eraser.svg" 
                                 BackgroundColor="#515151"/>
+                    </Grid>
 
+                    <Grid   Grid.Column="1" 
+        Margin="3"
+        HorizontalOptions="Start"
+        VerticalOptions="Center">
 
-                </FlexLayout>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackLayout Grid.Column="0" Orientation="Vertical" Margin="3,7,3,3" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Image Source="Images/wp_enlighten_charging.png" HorizontalOptions="Center" IsVisible="{Binding batteryCharging}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_critical.png" HorizontalOptions="Center" IsVisible="{Binding batteryCritical}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_25.png" HorizontalOptions="Center" IsVisible="{Binding battery25}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_50.png" HorizontalOptions="Center" IsVisible="{Binding battery50}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_75.png" HorizontalOptions="Center" IsVisible="{Binding battery75}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Image Source="Images/wp_enlighten_battery_100.png" HorizontalOptions="Center" IsVisible="{Binding battery100}" WidthRequest="40" HeightRequest="40" Aspect="AspectFill"/>
+                            <Label TextColor="#eee" FontSize="10" HorizontalOptions="Center" Text="{Binding batteryState}"/>
+                        </StackLayout>
+
+                        <StackLayout Grid.Column="1" Orientation="Horizontal" HorizontalOptions="Center" Margin="3,3,3,5">
+                            <Image Grid.Column="1" Margin="5" Source="Images/wp_enlighten_signal_bars1.png" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding ble1Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
+                            <Image Grid.Column="1" Margin="5" Source="Images/wp_enlighten_signal_bars2.png" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding ble2Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
+                            <Image Grid.Column="1" Margin="5" Source="Images/wp_enlighten_signal_bars3.png" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding ble3Bar}" WidthRequest="50" HeightRequest="50" Aspect="AspectFill"/>
+                        </StackLayout>
+
+                    </Grid>
+
+                </Grid>
             </Grid>
 
             <Grid   HorizontalOptions="Fill" 

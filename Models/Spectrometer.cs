@@ -466,6 +466,32 @@ namespace EnlightenMAUI.Models
             }
         }
 
+        public virtual bool pwmEnabled
+        {
+            get => laserState.pwmEnabled;
+            set
+            {
+                if (laserState.pwmEnabled != value)
+                {
+                    laserState.pwmEnabled = value;
+                }
+            }
+
+        }
+
+        public virtual ushort pwmPercent
+        {
+            get => laserState.pwmPercent;
+            set
+            {
+                if (laserState.pwmPercent != value)
+                {
+                    laserState.pwmPercent = value;
+                }
+            }
+
+        }
+
         protected bool laserSyncEnabled = true;
 
         public string note { get; set; }
