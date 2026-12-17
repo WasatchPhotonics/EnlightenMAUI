@@ -169,6 +169,11 @@ public class Util
                 array[0],
                 array[array.Length - 1]);
 
+            if (yIn.Length != array.Length)
+            {
+                logger.info("mismatch in array length...");
+            }
+
             double score = 0;
 
             try
@@ -189,6 +194,17 @@ public class Util
         {
             double[] yIn = sampleM.postProcessed;
             double[] array = library.processed;
+
+            logger.info("matching library array of length {0} with start val {2} and end val {3} to {1} ",
+                array.Length,
+                yIn.Length,
+                array[0],
+                array[array.Length - 1]);
+
+            if (yIn.Length != array.Length)
+            {
+                logger.info("mismatch in array length...");
+            }
 
             if (leftTrim > 0)
             {

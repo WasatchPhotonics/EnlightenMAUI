@@ -138,6 +138,8 @@ public class BluetoothViewModel : INotifyPropertyChanged
         scanUSBCmd = new Command(() => { _ = doUSBScanAsync(); });
         connectCmd = new Command(() => { _ = doConnectOrDisconnectAsync(); });
         connectUSBCmd = new Command(() => { _ = doConnectOrDisconnectUSBAsync(); });
+        
+        // TO-DO: add back possibly for revised reconnect logic
         //Spectrometer.disconnectComplete += bvm_triggeredDisconnect;
 
         logger.debug("BVM.ctor: initial disconnection");

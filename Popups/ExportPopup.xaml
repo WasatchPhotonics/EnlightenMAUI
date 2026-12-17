@@ -56,7 +56,7 @@
             </CollectionView>
 
             <Label Text="Filename" Margin="3" VerticalOptions="Center" FontSize="Medium" Grid.Column="0" Grid.Row="1" />
-            <Entry Text="{Binding exportName}" Margin="3" BackgroundColor="#666"  VerticalOptions="Center" FontSize="Medium" Grid.Column="1" Grid.Row="1" />
+            <Entry x:Name="exportName" Focused="exportName_Focused" Text="{Binding exportName}" Margin="3" BackgroundColor="#666"  VerticalOptions="Center" FontSize="Medium" Grid.Column="1" Grid.Row="1" />
 
             <Button Text="Export" Command="{Binding saveCommand}" BackgroundColor="#666" FontSize="Medium" Grid.Column="1" HorizontalOptions="End" Grid.Row="2"/>
             <Button Text="Cancel" Command="{Binding closeCommand}" BackgroundColor="#666"  FontSize="Medium" Grid.Column="0" HorizontalOptions="Start" Grid.Row="2"/>

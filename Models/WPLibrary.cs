@@ -573,7 +573,7 @@ namespace EnlightenMAUI.Models
 
         public override Measurement addSampleToLibrary(string name, Measurement sample)
         {
-            Measurement adjusted = new Measurement();
+            Measurement adjusted = new Measurement(sample);
             
             if (sample.wavenumbers[0] == PlatformUtil.outputStart && sample.wavenumbers.Length == PlatformUtil.outputLength)
             {

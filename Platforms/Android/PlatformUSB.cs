@@ -41,7 +41,7 @@ namespace EnlightenMAUI.Platforms
             UsbInterface intf = acc.GetInterface(0);
             if (intf != null)
                 udc.ReleaseInterface(acc.GetInterface(0));
-            udc.Close();
+            //udc.Close();
         }
 
         public bool connect()

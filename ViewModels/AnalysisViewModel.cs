@@ -425,10 +425,10 @@ namespace EnlightenMAUI.ViewModels
             {
                 if (e.PropertyName == nameof(saveViewModel.toBeSaved) && saveViewModel.toBeSaved)
                 {
-                    spec.measurement.filename = saveViewModel.saveName + ".csv";
-                    spec.measurement.notes = saveViewModel.notes;
-                    spec.measurement = library.addSampleToLibrary(saveViewModel.saveName, spec.measurement);
-                    var ok = await spec.measurement.saveAsync(true);
+                    Measurement m = library.addSampleToLibrary(saveViewModel.saveName, spec.measurement);
+                    m.filename = saveViewModel.saveName + ".csv";
+                    m.notes = saveViewModel.notes;
+                    var ok = await m.saveAsync(true);
                     if (ok)
                     {
                         notifyToast?.Invoke($"{saveViewModel.saveName} added to library");

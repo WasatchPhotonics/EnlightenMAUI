@@ -245,6 +245,13 @@ public class Measurement : INotifyPropertyChanged
         reset();
     }
 
+    public Measurement(Measurement m)
+    {
+        this.timestamp = m.timestamp;
+        reset();
+        reload(m.spec);
+    }
+
     public Measurement(spectrumJSON json)
     {
         if (json.timestamp != null)
@@ -325,7 +332,7 @@ public class Measurement : INotifyPropertyChanged
 
     public Measurement copy()
     {
-        Measurement temp = new Measurement();
+        Measurement temp = new Measurement(this);
 
         double[] local = new double[pixels];
 
@@ -455,6 +462,8 @@ public class Measurement : INotifyPropertyChanged
     public void reload(Spectrometer spec)
     {
         this.spec = spec;
+        if (spec == null)
+            return;
 
         if (spec.lastSpectrum is null)
         {
