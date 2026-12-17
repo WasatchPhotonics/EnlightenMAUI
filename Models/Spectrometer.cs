@@ -25,6 +25,7 @@ namespace EnlightenMAUI.Models
         // @see https://forums.xamarin.com/discussion/93330/mutex-is-bugged-in-xamarin
         protected static readonly SemaphoreSlim sem = new SemaphoreSlim(1, 1);
 
+        protected const int RSSI_LIMIT = -95;
 
         // hardware model
         public uint pixels;
@@ -44,6 +45,7 @@ namespace EnlightenMAUI.Models
         public double[] originalWavenumbers;
         public double[] wavenumbers { get; set; }
         public double[] xAxisPixels;
+        public double[] stretchedXAxisPixels;
 
         public double[] lastRaw;
         public double[] lastSpectrum;
@@ -66,9 +68,9 @@ namespace EnlightenMAUI.Models
         public delegate void AcquisitionProgressNotification(double perc);
         public event AcquisitionProgressNotification showAcquisitionProgress;
 
-        public EventHandler<Spectrometer> disconnectComplete;
+        public static EventHandler<Spectrometer> disconnectComplete;
 
-        public abstract void disconnect();
+        public abstract void disconnect(bool sendInvoke = true);
 
         public abstract void reset();
 
@@ -81,11 +83,30 @@ namespace EnlightenMAUI.Models
             showAcquisitionProgress(arg);
         }
 
+        public delegate void ToastNotification(string msg);
+        public event ToastNotification notifyToast;
+        public void raiseToast(string message)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                notifyToast?.Invoke(message);
+            });
+        }
         protected void generatePixelAxis()
         {
             xAxisPixels = new double[pixels];
             for (int i = 0; i < pixels; i++)
                 xAxisPixels[i] = i;
+        }
+
+        protected void generateStretchedPixelAxis()
+        {
+            if (measurement != null && measurement.postProcessed != null && stretchedXAxisPixels == null)
+            {
+                stretchedXAxisPixels = new double[measurement.postProcessed.Length];
+                for (int i = 0; i < measurement.postProcessed.Length; i++)
+                    stretchedXAxisPixels[i] = i;
+            }
         }
 
         public bool paired
@@ -125,6 +146,15 @@ namespace EnlightenMAUI.Models
             await File.WriteAllTextAsync(EEPROMPath, jtw.ToString());
         }
 
+        public async Task<bool> checkCachedEEPROM()
+        {
+            string EEPROMPath = PlatformUtil.getSpectrometerEEPROMPath(eeprom.serialNumber);
+            if (File.Exists(EEPROMPath))
+                return true;
+            else
+                return false;
+        }
+
         public async Task<bool> loadCachedEEPROM()
         {
             string EEPROMPath = PlatformUtil.getSpectrometerEEPROMPath(eeprom.serialNumber);
@@ -139,6 +169,20 @@ namespace EnlightenMAUI.Models
                 eeprom.setFromJSON(json.EEPROM);
 
                 return true;
+            }
+
+            return false;
+        }
+
+        public async Task<bool> deleteCachedEEPROM()
+        {
+            string EEPROMPath = PlatformUtil.getSpectrometerEEPROMPath(eeprom.serialNumber);
+            if (File.Exists(EEPROMPath))
+            {
+                File.Delete(EEPROMPath);
+                await Task.Delay(200);
+
+                return !File.Exists(EEPROMPath);
             }
 
             return false;
@@ -317,6 +361,8 @@ namespace EnlightenMAUI.Models
                 {
                     logger.debug($"Spectrometer.ramanModeEnabled: autoRaman -> {value}");
                     acquisitionMode = AcquisitionMode.STANDARD;
+                    dark = null;
+                    stretchedDark = null;
                     PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(autoRamanEnabled)));
                     PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(autoDarkEnabled)));
                 }
@@ -420,10 +466,76 @@ namespace EnlightenMAUI.Models
             }
         }
 
+        public virtual bool pwmEnabled
+        {
+            get => laserState.pwmEnabled;
+            set
+            {
+                if (laserState.pwmEnabled != value)
+                {
+                    laserState.pwmEnabled = value;
+                }
+            }
+
+        }
+
+        public virtual ushort pwmPercent
+        {
+            get => laserState.pwmPercent;
+            set
+            {
+                if (laserState.pwmPercent != value)
+                {
+                    laserState.pwmPercent = value;
+                }
+            }
+
+        }
+
         protected bool laserSyncEnabled = true;
 
         public string note { get; set; }
         public string qrValue { get; set; } // parsed QR code
+
+        public virtual string deviceName { get => bleDeviceInfo.deviceName; }
+        public virtual string manufacturerName { get => bleDeviceInfo.manufacturerName; }
+
+        public virtual string firmwareRevision
+        {
+            get
+            {
+                if (firmwareRevision_ == null || firmwareRevision_.Length == 0)
+                    firmwareRevision_ = bleDeviceInfo.firmwareRevision;
+
+                return firmwareRevision_;
+            }
+        }
+        protected string firmwareRevision_;
+
+        public virtual string fpgaRevision
+        {
+            get
+            {
+                if (fpgaRevision_ == null || fpgaRevision_.Length == 0)
+                    fpgaRevision_ = bleDeviceInfo.hardwareRevision;
+
+                return fpgaRevision_;
+            }
+        }
+        protected string fpgaRevision_;
+
+        public virtual string bleRevision
+        {
+            get
+            {
+                if (bleRevision_ == null || bleRevision_.Length == 0)
+                    bleRevision_ = bleDeviceInfo.softwareRevision;
+
+                return bleRevision_;
+            }
+        }
+        protected string bleRevision_;
+
 
         ////////////////////////////////////////////////////////////////////////
         // battery
@@ -734,7 +846,8 @@ namespace EnlightenMAUI.Models
         {
             try
             {
-                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, lastSpectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, simpleModel);
+                bool issueDetected = false;
+                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, lastSpectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, out issueDetected, useSimple: simpleModel);
                 measurement.wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
                 measurement.postProcessed = smoothed;
             }

@@ -71,7 +71,7 @@ function post()
     mkdir -p releases
     mv -f -v $LOCAL_PATH releases/$LOCAL_NAME
 
-    scp releases/$LOCAL_NAME $USERNAME@wasatchphotonics.com:$REMOTE_PATH
+    scp releases/$LOCAL_NAME $USERNAME@72.167.150.186:$REMOTE_PATH
 }
 
 read -p "Username: " USERNAME

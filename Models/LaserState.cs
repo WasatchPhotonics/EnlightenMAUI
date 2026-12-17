@@ -25,6 +25,8 @@ public class LaserState
     public bool laserActive = false;
 
     public int payloadLength { get; set; } = 7;
+    public bool pwmEnabled { get; set; } = false;
+    public ushort pwmPercent { get; set; } = 100;
 
     // While we're working out various timing and stabilization issues in FW,
     // we're just going to implment Raman Mode in SW.  However, the FW version
@@ -48,6 +50,7 @@ public class LaserState
         logger.debug($"  laserDelayMS = {laserDelayMS} ms");
         logger.debug($"  interlockClosed = {interlockClosed}");
         logger.debug($"  laserActive = {laserActive}");
+        logger.debug($"  pwmPercent = {pwmPercent}");
     }
 
     public LaserState(byte[] data = null)
@@ -85,9 +88,30 @@ public class LaserState
     // override these is.
     public byte[] serialize()
     {
-        if (payloadLength == 8)
+        if (payloadLength >= 9)
+        {
+            byte[] data = new byte[9];
+
+            data[1] = (byte)type;
+            data[0] = (byte)mode;
+            data[2] = (byte)(enabled ? 1 : 0);
+            data[3] = (byte)((watchdogSec >> 8) & 0xff);
+            data[4] = (byte)((watchdogSec) & 0xff);
+            data[5] = 0xff;
+            data[6] = 0xff;
+            if (pwmEnabled)
+            {
+                data[8] = (byte)Math.Min(100u, pwmPercent);
+            }
+            else
+                data[8] = (byte)100;
+
+            return data;
+        }
+        else if (payloadLength == 8)
         {
             byte[] data = new byte[7];
+
             data[1] = (byte)type;
             data[0] = (byte)mode;
             data[2] = (byte)(enabled ? 1 : 0);
@@ -183,6 +207,13 @@ public class LaserState
 
         if (data.Length >= 8)
         {
+            /*
+            if (data.Length >= 9)
+            {
+                pwmPercent = data[9];
+                pwmActive = !(pwmPercent == 0 || pwmPercent >= 100);
+            }
+            */
             
             ////////////////////////////////////////////////////////////////////
             // Laser Watchdog
@@ -215,6 +246,12 @@ public class LaserState
             {
                 interlockClosed = (data[7] & (byte)BYTE_6_FLAGS.INTERLOCK_CLOSED) != 0;
                 laserActive = (data[7] & (byte)BYTE_6_FLAGS.LASER_ACTIVE) != 0;
+
+                if (data.Length >= 9)
+                {
+                    pwmPercent = data[8];
+                    pwmEnabled = !(pwmPercent == 0 || pwmPercent >= 100);
+                }
             }
 
             if (!laserActive)

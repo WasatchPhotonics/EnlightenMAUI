@@ -5,9 +5,10 @@ using System.Text;
 
 namespace EnlightenMAUI.Models
 {
-    internal class UserLibrary
+    internal class LocalArchive
     {
-        static UserLibrary instance = null;
+        static LocalArchive instance = null;
+        public Dictionary<string, Measurement> library = new Dictionary<string, Measurement>();
 
         Settings settings = Settings.getInstance();
         public Dictionary<string, string> userSpectra = new Dictionary<string, string>();
@@ -19,22 +20,21 @@ namespace EnlightenMAUI.Models
             }
         }
 
-        static public UserLibrary getInstance()
+        static public LocalArchive getInstance()
         {
             if (instance == null)
-                instance = new UserLibrary();
+                instance = new LocalArchive();
 
             return instance;
         }
 
-        public UserLibrary()
+        public LocalArchive()
         {
             loadTodaySpectra();
         }
 
         public async Task loadTodaySpectra()
         {
-            Dictionary<string, Measurement> library = new Dictionary<string, Measurement>();
             Dictionary<string, double[]> originalRaws = new Dictionary<string, double[]>();
             Dictionary<string, double[]> originalDarks = new Dictionary<string, double[]>();
             string path = PlatformUtil.getAutoSavePath(true);
@@ -56,7 +56,21 @@ namespace EnlightenMAUI.Models
             {
                 Logger.getInstance().debug("adding {0} to user library as {1}", userTag, tag);
                 userSpectra.Add(userTag, tag);
+                library.Add(userTag, m);
             }
         }
+
+        public void removeSpectrum(Measurement m)
+        {
+            string userTag = $"{m.timestamp.ToString("HH:mm:ss")} {(m.declaredMatch != null && m.declaredMatch.Length > 0 ? m.declaredMatch[0] : "")} {(m.declaredScore.HasValue ? m.declaredScore.Value.ToString("f2") : "")}";
+            if (userSpectra.ContainsKey(userTag))
+            {
+                Logger.getInstance().debug("removing {0} from user library", userTag);
+                userSpectra.Remove(userTag);
+                library.Remove(userTag);
+            }
+        }
+
+
     }
 }

@@ -4,10 +4,16 @@
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:local="clr-namespace:EnlightenMAUI"
              x:Class="EnlightenMAUI.Popups.ExportPopup"
+               Padding="0"
+               BackgroundColor="Transparent"
+               Margin="7"
+               Background="Transparent"
+               
              HorizontalOptions="Fill">
-    <Border BackgroundColor="#666" 
+    
+    <Border BackgroundColor="#666"
             Stroke="Transparent"
-            Padding="2" 
+            Padding="3" 
             HorizontalOptions="Fill">
 
         <Border.StrokeShape>
@@ -50,7 +56,7 @@
             </CollectionView>
 
             <Label Text="Filename" Margin="3" VerticalOptions="Center" FontSize="Medium" Grid.Column="0" Grid.Row="1" />
-            <Entry Text="{Binding exportName}" Margin="3" BackgroundColor="#666"  VerticalOptions="Center" FontSize="Medium" Grid.Column="1" Grid.Row="1" />
+            <Entry x:Name="exportName" Focused="exportName_Focused" Text="{Binding exportName}" Margin="3" BackgroundColor="#666"  VerticalOptions="Center" FontSize="Medium" Grid.Column="1" Grid.Row="1" />
 
             <Button Text="Export" Command="{Binding saveCommand}" BackgroundColor="#666" FontSize="Medium" Grid.Column="1" HorizontalOptions="End" Grid.Row="2"/>
             <Button Text="Cancel" Command="{Binding closeCommand}" BackgroundColor="#666"  FontSize="Medium" Grid.Column="0" HorizontalOptions="Start" Grid.Row="2"/>

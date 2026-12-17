@@ -30,6 +30,58 @@ public class Util
 {
     private static Logger logger = Logger.getInstance();
 
+    public static int compareVersions(string baseline, string toCompare)
+    {
+        char baselineSeparator = '1';
+        char compSeparator = '1';
+
+        if (baseline.Contains("."))
+            baselineSeparator = '.';
+        else if (baseline.Contains("_"))
+            baselineSeparator = '_';
+
+        if (toCompare.Contains("."))
+            compSeparator = '.';
+        else if (toCompare.Contains("_"))
+            compSeparator = '_';
+
+        if (baselineSeparator == '1' || compSeparator == '1')
+            return int.MinValue;
+
+        string[] baselineParts = baseline.Split(baselineSeparator);
+        string[] compParts = toCompare.Split(compSeparator);
+
+        int[] baselineVersions = new int[baselineParts.Length];
+        int[] compVersions = new int[baselineVersions.Length];
+
+        for (int i = 0; i < baselineVersions.Length; i++)
+        {
+            int baselineTemp = 0;
+            int compTemp = 0;
+
+            int.TryParse(baselineParts[i], out baselineTemp);
+
+            if (compVersions.Length > i)
+                int.TryParse(compParts[i], out compTemp);
+            else
+                break;
+
+            baselineVersions[i] = baselineTemp;
+            compVersions[i] = compTemp;
+        }
+
+        for (int i = 0; i < baselineVersions.Length; ++i)
+        {
+            if (baselineVersions[i] > compVersions[i])
+                return -1;
+            if (baselineVersions[i] < compVersions[i])
+                return 1;
+        }
+
+        return 0;
+    }
+
+
     public static void swap(ref ushort a, ref ushort b)
     {
         var tmp = a;
@@ -117,6 +169,11 @@ public class Util
                 array[0],
                 array[array.Length - 1]);
 
+            if (yIn.Length != array.Length)
+            {
+                logger.info("mismatch in array length...");
+            }
+
             double score = 0;
 
             try
@@ -137,6 +194,17 @@ public class Util
         {
             double[] yIn = sampleM.postProcessed;
             double[] array = library.processed;
+
+            logger.info("matching library array of length {0} with start val {2} and end val {3} to {1} ",
+                array.Length,
+                yIn.Length,
+                array[0],
+                array[array.Length - 1]);
+
+            if (yIn.Length != array.Length)
+            {
+                logger.info("mismatch in array length...");
+            }
 
             if (leftTrim > 0)
             {
@@ -250,6 +318,9 @@ public class Util
     ////////////////////////////////////////////////////////////////////////
     // GUI Utilities
     ////////////////////////////////////////////////////////////////////////
+
+    IToast activeToast = null; 
+    CancellationTokenSource toastCancellation = new CancellationTokenSource();
 
     // View is there for iOS (Android doesn't need it)
     public static async void toast(string msg, View view = null)

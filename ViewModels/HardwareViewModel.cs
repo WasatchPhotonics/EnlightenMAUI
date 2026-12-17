@@ -56,12 +56,24 @@ public class HardwareViewModel : INotifyPropertyChanged
         }
 
         Spectrometer.NewConnection += handleNewSpectrometer;
+        Spectrometer.disconnectComplete += HardwareViewMoldel_disconnectComplete;
+    }
+
+
+    private void HardwareViewMoldel_disconnectComplete(object sender, Spectrometer e)
+    {
+        spec = null;
+        eeprom = null;
+        refresh();
     }
 
 
     private void refreshEEPROMFields()
     {
-        eepromFields = new ObservableCollection<ViewableSetting>(eeprom.viewableSettings);
+        if (eeprom != null)
+            eepromFields = new ObservableCollection<ViewableSetting>(eeprom.viewableSettings);
+        else
+            eepromFields.Clear();
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(eepromFields)));
     }
 
@@ -81,16 +93,38 @@ public class HardwareViewModel : INotifyPropertyChanged
     // BLE Device Info
     ////////////////////////////////////////////////////////////////////////
 
-    public string deviceName       { get => spec?.bleDeviceInfo.deviceName; }
-    public string manufacturerName { get => spec?.bleDeviceInfo.manufacturerName; }
-    public string softwareRevision { get => spec?.bleDeviceInfo.softwareRevision; }
-    public string firmwareRevision { get => spec?.bleDeviceInfo.firmwareRevision; }
-    public string hardwareRevision { get => spec?.bleDeviceInfo.hardwareRevision; }
+    public string deviceName       { get => spec?.deviceName; }
+    public string manufacturerName { get => spec?.manufacturerName; }
+    public string softwareRevision
+    {
+        get
+        {
+            if (spec == null)
+                return null;
 
+            if (spec?.bleRevision == "UNKNOWN")
+                spinCheckBLEFW();
+            return spec?.bleRevision;
+        }
+    }
+    public string firmwareRevision { get => spec?.firmwareRevision; }
+    public string hardwareRevision { get => spec?.fpgaRevision; }
+
+    async Task spinCheckBLEFW()
+    {
+        while (spec?.bleRevision == "UNKNOWN")
+        {
+            await Task.Delay(500);
+        }
+
+        refresh();
+    }
 
     void handleNewSpectrometer(object sender, Spectrometer e)
     {
         spec = e;
+        eeprom = spec.eeprom;
+        Spectrometer.disconnectComplete += HardwareViewMoldel_disconnectComplete;
         refresh();
     }
 
@@ -111,6 +145,8 @@ public class HardwareViewModel : INotifyPropertyChanged
         {
             logger.debug($"HVM.refresh: refreshing BLE properties");
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(deviceName)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(serialNumber)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(fullModelName)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(softwareRevision)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(firmwareRevision)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(hardwareRevision)));

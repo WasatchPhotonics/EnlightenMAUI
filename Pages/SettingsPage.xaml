@@ -3,9 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:EnlightenMAUI"
              xmlns:telerik="http://schemas.telerik.com/2022/xaml/maui"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:DataType="local:ViewModels.SettingsViewModel"
              Shell.NavBarIsVisible="False"
              x:Class="EnlightenMAUI.SettingsPage"
+             x:Name="SettingsP"
              BackgroundColor="#333">
 
     <ContentPage.BindingContext>
@@ -82,6 +84,7 @@
                             <telerik:RadNumericInput x:Name="integrationTime" 
                                                  Value="{Binding integrationTimeMS}" 
                                                      Style="{StaticResource NumericInputStyle}"
+                                                     WidthRequest="150"
                                                  Minimum="1" Maximum="5000"
                                                  HorizontalOptions="EndAndExpand"/>
                         </StackLayout>
@@ -92,6 +95,7 @@
                             <telerik:RadNumericInput x:Name="gainDb" 
                                                  Value="{Binding gainDb}" 
                                                      Style="{StaticResource NumericInputStyle}"
+                                                     WidthRequest="150"
                                                  StringFormat="{}{0:f1}"
                                                  Minimum="0" Maximum="30" Step="0.1"
                                                  HorizontalOptions="EndAndExpand">
@@ -114,6 +118,7 @@
                             <telerik:RadNumericInput x:Name="scansToAverage" 
                                                  Value="{Binding scansToAverage}" 
                                                      Style="{StaticResource NumericInputStyle}"
+                                                     WidthRequest="150"
                                                  Minimum="1" Maximum="100"
                                                  HorizontalOptions="EndAndExpand">
                                 <telerik:RadNumericInput.IncreaseButtonStyle>
@@ -135,6 +140,27 @@
                             <Switch VerticalOptions="Center" HorizontalOptions="EndAndExpand" Style="{StaticResource SwitchStyle}" IsEnabled="True" IsToggled="{Binding fastMode}" />
 
                         </StackLayout>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <Label  Grid.Column="0" VerticalOptions="Center"  Text="Enable Laser Modulation" TextColor="#eee" />
+                            <Switch Grid.Column="1" VerticalOptions="Center" HorizontalOptions="End" Style="{StaticResource SwitchStyle}" IsEnabled="True" IsToggled="{Binding pwmEnabled}" />
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Label  Grid.Column="0" VerticalOptions="Center"  Text="Laser Power(%)" TextColor="#eee" />
+                            <Slider Grid.Column="1" Margin="2" VerticalOptions="Center" IsEnabled="{Binding pwmEnabled}" HorizontalOptions="Fill" Minimum="1" Maximum="100" Value="{Binding pwmPercent}"/>
+                            <Label Grid.Column="2" FontSize="12" VerticalOptions="Center" TextColor="#eee" Text="{Binding pwmPercS}" MinimumWidthRequest="25"/>
+                        </Grid>
 
                     </StackLayout>
 
@@ -163,6 +189,8 @@
                                 <!-- Perform Deconvolution      -->
                                 <RowDefinition Height="Auto"/>
                                 <!-- Match Threshold      -->
+                                <RowDefinition Height="Auto"/>
+                                <!-- Fast Match Threshold      -->
                                 <RowDefinition Height="Auto"/>
                                 <!-- SNR Threshold      -->
                             </Grid.RowDefinitions>
@@ -194,7 +222,7 @@
                             <Label Grid.Row="4" VerticalOptions="Center" Grid.Column="0" Text="Auto-Raman Mode" TextColor="#eee" />
 
                             <Switch Grid.Row="5" VerticalOptions="Center" Grid.Column="1" IsEnabled="{Binding advancedModeEnabled}" Style="{StaticResource SwitchStyle}" IsToggled="{Binding useBackgroundRemoval}" />
-                            <Label Grid.Row="5" VerticalOptions="Center" Grid.Column="0" Text="DALAI" TextColor="#eee" />
+                            <Label Grid.Row="5" VerticalOptions="Center" Grid.Column="0" Text="XD Enabled" TextColor="#eee" />
 
                             <Switch Grid.Row="6" VerticalOptions="Center" Grid.Column="1" IsEnabled="{Binding advancedModeEnabled}" Style="{StaticResource SwitchStyle}" IsToggled="{Binding performMatch}" />
                             <Label Grid.Row="6" VerticalOptions="Center" Grid.Column="0" Text="Library Matching" TextColor="#eee" />
@@ -209,7 +237,7 @@
                                                      IsEnabled="{Binding advancedModeEnabled}"
                                                      Style="{StaticResource NumericInputStyle}"
                                                      StringFormat="{}{0:f2}"
-                                                     Minimum="0" Maximum="1" Step="0.1"
+                                                     Minimum="0" Maximum="1" Step="0.05"
                                                      HorizontalOptions="End">      
                                 <telerik:RadNumericInput.IncreaseButtonStyle>
                                     <Style TargetType="telerik:RadNumericInput">
@@ -223,9 +251,30 @@
                                 </telerik:RadNumericInput.DecreaseButtonStyle>
                             </telerik:RadNumericInput>
 
-                            <Label Grid.Row="9" Text="SNR Threshold" TextColor="#eee" VerticalTextAlignment="Center"/>
-                            <telerik:RadNumericInput x:Name="snrThresh" 
+                            <Label Grid.Row="9" Text="Match Threshold (fast)" TextColor="#eee" VerticalTextAlignment="Center"/>
+                            <telerik:RadNumericInput x:Name="matchThreshFast" 
                                                      Grid.Row="9"
+                                                     Value="{Binding fastMatchThreshold}" 
+                                                     IsEnabled="{Binding advancedModeEnabled}"
+                                                     Style="{StaticResource NumericInputStyle}"
+                                                     StringFormat="{}{0:f2}"
+                                                     Minimum="0" Maximum="1" Step="0.05"
+                                                     HorizontalOptions="End">      
+                                <telerik:RadNumericInput.IncreaseButtonStyle>
+                                    <Style TargetType="telerik:RadNumericInput">
+                                        <Setter Property="BackgroundColor" Value="#333"/>
+                                    </Style>
+                                </telerik:RadNumericInput.IncreaseButtonStyle>
+                                <telerik:RadNumericInput.DecreaseButtonStyle>
+                                    <Style TargetType="telerik:RadNumericInput">
+                                        <Setter Property="BackgroundColor" Value="#333"/>
+                                    </Style>
+                                </telerik:RadNumericInput.DecreaseButtonStyle>
+                            </telerik:RadNumericInput>
+
+                            <Label Grid.Row="10" Text="SNR Threshold" TextColor="#eee" VerticalTextAlignment="Center"/>
+                            <telerik:RadNumericInput x:Name="snrThresh" 
+                                                     Grid.Row="10"
                                                      Value="{Binding snrThreshold}" 
                                                      Style="{StaticResource NumericInputStyle}"
                                                      IsEnabled="{Binding advancedModeEnabled}"
@@ -291,56 +340,66 @@
                         <Switch IsToggled="{Binding autoSave}" Style="{StaticResource SwitchStyle}" HorizontalOptions="EndAndExpand" />
                     </StackLayout>
 
-                    <StackLayout Orientation="Vertical" BackgroundColor="#ccc" HorizontalOptions="FillAndExpand" Spacing="10" Padding="10">
+                    <Grid BackgroundColor="#ccc" HorizontalOptions="Fill" Padding="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                        <Label Text="Advanced Spectrometer Settings" FontSize="Large" TextColor="#eee" Margin="0, 10, 0, 10" />
+                        <Label Text="Advanced Spectrometer Settings" Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="2" FontSize="Large" TextColor="#eee" Margin="0, 10, 0, 10" />
+
 
                         <!-- Laser Warning Delay -->
-                        <StackLayout Orientation="Horizontal">
-                            <Label Text="Laser Delay (sec)" TextColor="#333" VerticalTextAlignment="Center" MaximumWidthRequest="200"/>
-                            <telerik:RadNumericInput x:Name="LaserWarningDelaySec" 
+                        <Label Text="Laser Delay (sec)" TextColor="#333" Margin="5" Grid.Column="0" Grid.Row="1" VerticalTextAlignment="Center" HorizontalOptions="Start" MaximumWidthRequest="200"/>
+                        <telerik:RadNumericInput x:Name="LaserWarningDelaySec" 
                                                  Value="{Binding laserWarningDelaySec}" 
+                                                 Margin="5" Grid.Column="1" Grid.Row="1"
                                                  Minimum="0" Maximum="10"
-                                                 HorizontalOptions="EndAndExpand"/>
-                        </StackLayout>
+                                                 HorizontalOptions="End"/>
 
                         <!-- Laser Watchdog Timeout -->
-                        <StackLayout Orientation="Horizontal">
-                            <Label Text="Laser Timeout (sec)" TextColor="#333" VerticalTextAlignment="Center" MaximumWidthRequest="200"/>
-                            <telerik:RadNumericInput x:Name="LaserWatchdogTimeoutSec" 
+                        <Label Text="Laser Timeout (sec)" TextColor="#333" Margin="5" Grid.Column="0" Grid.Row="2" VerticalTextAlignment="Center" HorizontalOptions="Start" MaximumWidthRequest="200"/>
+                        <telerik:RadNumericInput x:Name="LaserWatchdogTimeoutSec" 
                                                  Value="{Binding laserWatchdogTimeoutSec}" 
+                                                 Margin="5" Grid.Column="1" Grid.Row="2"
                                                  Minimum="0" Maximum="600"
-                                                 HorizontalOptions="EndAndExpand"/>
-                        </StackLayout>
+                                                 HorizontalOptions="End"/>
 
                         <!-- Left Trim -->
-                        <StackLayout Orientation="Horizontal">
-                            <Label Text="Left Trim (-1 disables)" TextColor="#333" VerticalTextAlignment="Center" MaximumWidthRequest="200"/>
-                            <telerik:RadNumericInput x:Name="LeftTrim" 
+                        <Label Text="Left Trim (-1 disables)" TextColor="#333" Margin="5" Grid.Column="0" Grid.Row="3" VerticalTextAlignment="Center" MaximumWidthRequest="200"/>
+                        <telerik:RadNumericInput x:Name="LeftTrim" 
                                                  Value="{Binding leftTrim}" 
+                                                 Margin="5" Grid.Column="1" Grid.Row="3"
                                                  Minimum="-1" Maximum="800"
-                                                 HorizontalOptions="EndAndExpand"/>
-                        </StackLayout>
+                                                 HorizontalOptions="End"/>
 
                         <!-- Vertical ROI Start Line -->
-                        <StackLayout Orientation="Horizontal">
-                            <Label Text="Vertical ROI Start Line" TextColor="#333" VerticalTextAlignment="Center" MaximumWidthRequest="200"/>
-                            <telerik:RadNumericInput x:Name="VerticalROIStartLine" 
+                        <Label Text="Vertical ROI Start Line" TextColor="#333" Margin="5" Grid.Column="0" Grid.Row="4" VerticalTextAlignment="Center" MaximumWidthRequest="200"/>
+                        <telerik:RadNumericInput x:Name="VerticalROIStartLine" 
                                                  Value="{Binding verticalROIStartLine}" 
+                                                 Margin="5" Grid.Column="1" Grid.Row="4"
                                                  Minimum="0" Maximum="1080"
-                                                 HorizontalOptions="EndAndExpand"/>
-                        </StackLayout>
+                                                 HorizontalOptions="End"/>
 
                         <!-- Vertical ROI Stop Line -->
-                        <StackLayout Orientation="Horizontal">
-                            <Label Text="Vertical ROI Stop Line" TextColor="#333" VerticalTextAlignment="Center" MaximumWidthRequest="200"/>
-                            <telerik:RadNumericInput x:Name="verticalROIStopLine" 
+                        <Label Text="Vertical ROI Stop Line" TextColor="#333" Margin="5" Grid.Column="0" Grid.Row="5" VerticalTextAlignment="Center" MaximumWidthRequest="200"/>
+                        <telerik:RadNumericInput x:Name="verticalROIStopLine" 
                                                  Value="{Binding verticalROIStopLine}" 
+                                                 Margin="5" Grid.Column="1" Grid.Row="5"
                                                  Minimum="0" Maximum="1080"
-                                                 HorizontalOptions="EndAndExpand"/>
-                        </StackLayout>
+                                                 HorizontalOptions="End"/>
 
-                    </StackLayout>
+
+
+                    </Grid>
 
 
                     <StackLayout Orientation="Horizontal" Margin="10">
@@ -352,6 +411,51 @@
                     </StackLayout>
 
                 </StackLayout>
+
+                <Border 
+                    StrokeShape="RoundRectangle 10"
+                    IsVisible="{Binding unitHasEEPROMCache}"
+                    Padding="20,12"
+                    Margin="5"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center">
+
+                    <Border.Behaviors>
+                        <toolkit:TouchBehavior 
+                            BindingContext="{Binding Source={x:Reference SettingsP}, Path=BindingContext}"
+                            PressedBackgroundColor="Teal"
+                            LongPressCommand="{Binding deleteEEPROMCacheCmd}"
+                            DefaultAnimationDuration="150"
+                            DefaultAnimationEasing="{x:Static Easing.CubicInOut}"
+                            PressedAnimationDuration="700"
+                            LongPressDuration="750"
+                            PressedScale="0.98"
+                            PressedOpacity="0.7" />
+                    </Border.Behaviors>
+
+                    <Label  Text="Clear Unit EEPROM Cache"
+                            FontAttributes="Bold"
+                            TextColor="#ccc"
+                            FontSize="Medium"
+                            HorizontalOptions="Center" />
+                </Border>
+
+<!--
+                <Button FontSize="Medium" Text="Clear Unit EEPROM Cache" HorizontalOptions="Center">
+                    <Button.Behaviors>
+                        <toolkit:TouchBehavior
+                            DefaultAnimationDuration="750"
+                            DefaultAnimationEasing="{x:Static Easing.CubicInOut}"
+                            PressedOpacity="0.6"
+                            PressedBackgroundColor="DarkRed"
+                            BindingContext="{Binding Source={x:Reference SettingsP}, Path=BindingContext}"
+                            LongPressDuration="750"
+                            LongPressCommand="{Binding Path=increaseEEPROMCountCommand}"/>
+
+                    </Button.Behaviors>
+                    
+                </Button>
+-->
             </StackLayout>
         </ScrollView>
     </Grid>

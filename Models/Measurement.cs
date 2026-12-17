@@ -1,6 +1,7 @@
 ﻿// using Bumptech.Glide.Util;
 using EnlightenMAUI.Platforms;
 using System.ComponentModel;
+using System.Diagnostics.Metrics;
 using System.Text;
 
 namespace EnlightenMAUI.Models;
@@ -130,8 +131,9 @@ public class Measurement : INotifyPropertyChanged
     const string UPLOAD_URL = "https://wasatchphotonics.com/save-spectra.php";
 
     // this iterates on every call of reload(). There is a reload() before any spectra are collected,
-    // and then a reload() per spectrum, so this ensures we start counting spectra at 0
-    public int specCount { get; set; } = -2;
+    // and then a reload() per spectrum, so this ensures we start counting spectra at 0 - TS
+    // there is apparently also a 3rd reload that I forgot about - TS
+    public int specCount { get; set; } = -3;
 
     ////////////////////////////////////////////////////////////////////////
     // Complex properties
@@ -243,6 +245,13 @@ public class Measurement : INotifyPropertyChanged
         reset();
     }
 
+    public Measurement(Measurement m)
+    {
+        this.timestamp = m.timestamp;
+        reset();
+        reload(m.spec);
+    }
+
     public Measurement(spectrumJSON json)
     {
         if (json.timestamp != null)
@@ -323,7 +332,7 @@ public class Measurement : INotifyPropertyChanged
 
     public Measurement copy()
     {
-        Measurement temp = new Measurement();
+        Measurement temp = new Measurement(this);
 
         double[] local = new double[pixels];
 
@@ -453,6 +462,8 @@ public class Measurement : INotifyPropertyChanged
     public void reload(Spectrometer spec)
     {
         this.spec = spec;
+        if (spec == null)
+            return;
 
         if (spec.lastSpectrum is null)
         {
@@ -488,7 +499,7 @@ public class Measurement : INotifyPropertyChanged
 
         var serialNumber = spec is null ? "sim" : spec.eeprom.serialNumber;
         measurementID = string.Format("{0}-{1}",
-            timestamp.ToString("yyyyMMdd-HHmmss-ffffff"),
+            timestamp.ToString("yyyyMMdd-HHmmss"),
             serialNumber);
         filename = string.Format("{0}-{1}-{2}.csv",
             timestamp.ToString("yyyyMMdd-HHmmss"),
@@ -599,7 +610,7 @@ public class Measurement : INotifyPropertyChanged
         pathname = Path.Join(savePath, filename);
         logger.debug($"Measurement.saveAsync: creating {pathname}");
 
-        UserLibrary ul = UserLibrary.getInstance();
+        LocalArchive ul = LocalArchive.getInstance();
         ul.addSpectrum(this, PlatformUtil.getFileName(filename));
 
         using (StreamWriter sw = new StreamWriter(pathname))
@@ -610,6 +621,128 @@ public class Measurement : INotifyPropertyChanged
                 writeMetadata(sw);
             sw.WriteLine();
             writeSpectra(sw, librarySave);
+        }
+
+        logger.debug($"Measurement.saveAsync: done");
+        return true;
+    }
+
+
+    public async Task<bool> renameSpectrum(string newName)
+    {
+        string newFileName = string.Format("{0}-{1}.csv",
+            newName,
+            specCount.ToString("0000"));
+
+        logger.debug("Measurement.renameSpectrum: starting");
+
+        Settings settings = Settings.getInstance();
+        string savePath = settings.getAutoSavePath();
+
+        if (savePath == null)
+        {
+            logger.error("saveAsync: can't get savePath");
+            return false;
+        }
+
+        string tempPath = Path.Join(savePath, newFileName);
+
+        if (pathname != null && tempPath == pathname)
+        {
+            logger.debug($"Measurement.saveAsync: already saved as ({pathname})");
+            return true;
+        }
+
+        LocalArchive ul = LocalArchive.getInstance();
+        string oldPath = pathname;
+        filename = newFileName;
+        pathname = Path.Join(savePath, filename);
+        ul.removeSpectrum(this);
+        ul.addSpectrum(this, PlatformUtil.getFileName(filename));
+
+        if (oldPath != null)
+        {
+            logger.debug("Spectrum already saved at {0} so just moving to {1}", oldPath, pathname);
+            System.IO.File.Move(oldPath, pathname);
+        }
+        else
+        {
+            logger.debug("Writing out spectrum as {0}", pathname);
+            using (StreamWriter sw = new StreamWriter(pathname))
+            {
+                if (spec != null)
+                    writeMetadata(sw);
+                sw.WriteLine();
+                writeSpectra(sw, false);
+            }
+        }
+
+        logger.debug($"Measurement.renameSpectrum: done");
+        return true;
+    }
+
+
+    public async Task<bool> saveAsync(string overrideName, bool forceWrite = false, Dictionary<string, string> forcedMetadata = null)
+    {
+        logger.debug("Measurement.saveAsync: starting");
+
+        Settings settings = Settings.getInstance();
+        string savePath = settings.getAutoSavePath();
+
+        if (savePath == null)
+        {
+            logger.error("saveAsync: can't get savePath");
+            return false;
+        }
+
+        filename = string.Format("{0}.csv",
+            overrideName);
+        //serialNumber,
+        //specCount.ToString("0000"));
+
+        tag = overrideName;
+        string tempPath = Path.Join(savePath, filename);
+
+        bool uniqueName = false;
+        int counter = 1;
+        while (!uniqueName)
+        {
+            if (System.IO.File.Exists(tempPath))
+            {
+                logger.debug($"Measurement.saveAsync: already saved ({pathname})");
+                filename = string.Format("{0}-{1}.csv",
+                    overrideName,
+                    counter);
+                counter++;
+                tempPath = Path.Join(savePath, filename);
+            }
+            else
+            {
+                logger.debug($"Measurement.saveAsync: saveing measurement as ({filename})");
+                uniqueName = true;
+            }
+        }
+
+        if ((processed is null || raw is null || spec is null) && !forceWrite)
+        {
+            logger.error("saveAsync: nothing to save");
+            return false;
+        }
+
+        pathname = Path.Join(savePath, filename);
+        logger.debug($"Measurement.saveAsync: creating {pathname}");
+
+        LocalArchive ul = LocalArchive.getInstance();
+        ul.addSpectrum(this, PlatformUtil.getFileName(filename));
+
+        using (StreamWriter sw = new StreamWriter(pathname))
+        {
+            if (forcedMetadata != null)
+                writeMetadata(sw, forcedMetadata);
+            else if (spec != null)
+                writeMetadata(sw);
+            sw.WriteLine();
+            writeSpectra(sw, false);
         }
 
         logger.debug($"Measurement.saveAsync: done");
@@ -668,8 +801,8 @@ public class Measurement : INotifyPropertyChanged
         sw.WriteLine("Laser Wavelength, {0}", spec.eeprom.laserExcitationWavelengthNMFloat);
         sw.WriteLine("Timestamp, {0}", timestamp.ToString("dd/MM/yyyy HH:mm:ss.fff"));
         sw.WriteLine("Library Used, {0}", libraryUsed);
-        sw.WriteLine("DalaiRamanID.DALAI Enabled, {0}", spec.measurement.processingMethod.Length > 0);
-        sw.WriteLine("DalaiRamanID.DALAI Model, {0}", spec.measurement.processingMethod);
+        sw.WriteLine("XDRamanID.XD Enabled, {0}", spec.measurement.processingMethod.Length > 0);
+        sw.WriteLine("XDRamanID.XD Model, {0}", spec.measurement.processingMethod);
         if (spec.measurement.declaredScore.HasValue)
         {
             if (spec.measurement.declaredMatch.Length > 0)
@@ -694,6 +827,7 @@ public class Measurement : INotifyPropertyChanged
         sw.WriteLine("Host Description, {0}", settings.hostDescription);
         if (location != null)
             sw.WriteLine("Location, lat {0} : lon {1}", location.Latitude, location.Longitude);
+        sw.WriteLine("Tag, {0}", tag);
     }
 
     void writeMetadata(StreamWriter sw, Dictionary<string,string> metadata)

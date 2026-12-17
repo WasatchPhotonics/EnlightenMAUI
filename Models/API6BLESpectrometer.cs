@@ -49,7 +49,7 @@ public class API6BLESpectrometer : Spectrometer
         reset();
     }
 
-    public override void disconnect()
+    public override void disconnect(bool sendInvoke = true)
     {
         logger.debug("Spectrometer.disconnect: start");
         laserEnabled = false;
@@ -546,6 +546,8 @@ public class API6BLESpectrometer : Spectrometer
             {
                 logger.debug($"Spectrometer.ramanModeEnabled: autoRaman -> {value}");
                 acquisitionMode = AcquisitionMode.STANDARD;
+                dark = null;
+                stretchedDark = null;
                 NotifyPropertyChanged(nameof(autoRamanEnabled));
                 NotifyPropertyChanged(nameof(autoDarkEnabled));
             }
@@ -706,7 +708,7 @@ public class API6BLESpectrometer : Spectrometer
             logger.debug("current RSSI {0}", rssi);
             NotifyPropertyChanged("rssi");
             await Task.Delay(500);
-            if (rssi < -105)
+            if (rssi < RSSI_LIMIT)
             {
                 ++badSignalCount;
 
@@ -838,6 +840,8 @@ public class API6BLESpectrometer : Spectrometer
         measurement.reset();
         measurement.reload(this);
 
+        generateStretchedPixelAxis();
+
         if (PlatformUtil.transformerLoaded && useBackgroundRemoval && (dark != null || autoDarkEnabled || autoRamanEnabled))
         {
             if (dark != null)
@@ -849,7 +853,10 @@ public class API6BLESpectrometer : Spectrometer
                 }
             }
 
-            double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, out issueDetected);
+            if (issueDetected)
+                raiseToast("Corrupted memory detected. Results may be affected");
             measurement.wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             stretchedDark = new double[smoothed.Length];
             measurement.dark = stretchedDark;

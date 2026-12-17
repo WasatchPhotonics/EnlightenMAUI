@@ -97,7 +97,7 @@ public partial class ScopePage : ContentPage
     }
 
     async void notifyUserAsync(string title, string message, string button) =>
-       await DisplayAlert(title, message, button);
+       await DisplayAlertAsync(title, message, button);
 
     protected override async void OnNavigatedTo(NavigatedToEventArgs args)
     {

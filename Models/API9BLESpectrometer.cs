@@ -66,7 +66,7 @@ namespace EnlightenMAUI.Models
             reset();
         }
 
-        public override void disconnect()
+        public override void disconnect(bool sendInvoke = true)
         {
             logger.debug("Spectrometer.disconnect: start");
             laserEnabled = false;
@@ -1025,6 +1025,8 @@ namespace EnlightenMAUI.Models
                 {
                     logger.debug($"Spectrometer.ramanModeEnabled: autoRaman -> {value}");
                     acquisitionMode = AcquisitionMode.STANDARD;
+                    dark = null;
+                    stretchedDark = null;
                     NotifyPropertyChanged(nameof(autoRamanEnabled));
                     NotifyPropertyChanged(nameof(autoDarkEnabled));
                 }
@@ -1185,7 +1187,7 @@ namespace EnlightenMAUI.Models
                 logger.debug("current RSSI {0}", rssi);
                 NotifyPropertyChanged("rssi");
                 await Task.Delay(500);
-                if (rssi < -105)
+                if (rssi < RSSI_LIMIT)
                 {
                     ++badSignalCount;
 
@@ -1312,6 +1314,7 @@ namespace EnlightenMAUI.Models
 
             measurement.reset();
             measurement.reload(this);
+            generateStretchedPixelAxis();
 
             if (PlatformUtil.transformerLoaded && useBackgroundRemoval && (dark != null || autoDarkEnabled || autoRamanEnabled))
             {
@@ -1324,7 +1327,10 @@ namespace EnlightenMAUI.Models
                     }
                 }
 
-                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, PlatformUtil.simpleTransformerLoaded ? true : false);
+                bool issueDetected = false;
+                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, out issueDetected, useSimple: PlatformUtil.simpleTransformerLoaded ? true : false);
+                if (issueDetected)
+                    raiseToast("Corrupted memory detected. Results may be affected");
                 //double[] smoothedB = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, false);
                 measurement.wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
                 stretchedDark = new double[smoothed.Length];

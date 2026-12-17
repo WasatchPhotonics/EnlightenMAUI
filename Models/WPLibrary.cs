@@ -13,6 +13,7 @@ using EnlightenMAUI.Platforms;
 using System.Reflection.Metadata;
 using Telerik.Licensing.Json;
 
+
 #if USE_DECON
 using Deconvolution = DeconvolutionMAUI;
 #endif
@@ -124,11 +125,13 @@ namespace EnlightenMAUI.Models
             return await parseStream(stream);
         }
 
-        public async Task<bool> parseStream(Stream stream, bool strictHeaders = false, string tag = null)
+        public async Task<bool> parseStream(Stream stream, bool strictHeaders = false, string tag = null, bool ignoreVignette = false)
         {
             this.strictHeaders = strictHeaders;
             state = "READING_METADATA";
             string line;
+            if (ignoreVignette)
+                vignetteStart = 0;
 
             if (tag != null)
                 logger.info("starting read for {0}", tag);
@@ -206,6 +209,9 @@ namespace EnlightenMAUI.Models
                     }
                     else if (state == "READING_DATA")
                     {
+                        if (tag == "BEO.csv")
+                            logger.info("spot");
+
                         readValues(tok);
                     }
                     else
@@ -469,7 +475,7 @@ namespace EnlightenMAUI.Models
 
         public abstract Task<Tuple<string, double>> findMatch(Measurement spectrum);
         public abstract Measurement getSample(string name);
-        public abstract void addSampleToLibrary(string name, Measurement sample);
+        public abstract Measurement addSampleToLibrary(string name, Measurement sample);
 
         protected void InvokeLoadFinished()
         {
@@ -565,9 +571,9 @@ namespace EnlightenMAUI.Models
                 return null;
         }
 
-        public override void addSampleToLibrary(string name, Measurement sample)
+        public override Measurement addSampleToLibrary(string name, Measurement sample)
         {
-            Measurement adjusted = new Measurement();
+            Measurement adjusted = new Measurement(sample);
             
             if (sample.wavenumbers[0] == PlatformUtil.outputStart && sample.wavenumbers.Length == PlatformUtil.outputLength)
             {
@@ -585,6 +591,8 @@ namespace EnlightenMAUI.Models
             }
 
             library[name] = adjusted;
+            return adjusted;
+            //return sample;
         }
 
         async Task loadFiles(bool useAssets, string root, bool doDecon = true, string correctionFileName = "etalon_correction.json")
@@ -599,7 +607,7 @@ namespace EnlightenMAUI.Models
             if (root != "User Library")
                 tag = root.Split('/').Last();
 
-            InvokeLoadFinished();
+
             logger.debug("prepping data for decon");
 
             if (doDecon)
@@ -616,12 +624,19 @@ namespace EnlightenMAUI.Models
             }
 
             logger.debug("finished prepping data for decon");
+
+            if (useAssets)
+            {
+                logger.debug("invoke library load complete");
+                InvokeLoadFinished();
+            }
         }
         
-        public async Task importLibrary(string path)
+        public async Task<bool> importLibrary(string path)
         {
             var data = await PlatformUtil.ImportLibrary(path);
-            
+            bool dataAdded = false;
+
             if (data != null && data.Count > 0)
             {
                 foreach (string sample in data.Keys)
@@ -629,9 +644,12 @@ namespace EnlightenMAUI.Models
                     if (!library.ContainsKey(sample))
                     {
                         await handleSampleImport(sample, data[sample].data.Item1, data[sample].data.Item2, data[sample].metadata);
+                        dataAdded = true;
                     }
                 }
             }
+
+            return dataAdded;
         }
 
         public async Task handleSampleImport(string sample, List<double> wavenumbers, List<double> intensities, Dictionary<string, string> metadata)
@@ -641,7 +659,7 @@ namespace EnlightenMAUI.Models
             m.raw = intensities.ToArray();
             m.excitationNM = 785;
 
-            addSampleToLibrary(sample, m);
+            m = addSampleToLibrary(sample, m);
             m.filename = sample + ".csv";
             await m.saveAsync(librarySave: true, forceWrite: true, forcedMetadata: metadata);
         }
@@ -654,11 +672,21 @@ namespace EnlightenMAUI.Models
 
             logger.debug("Library.findMatch: library is loaded");
 
+            await userLoader;
+
+            logger.debug("Library.findMatch: user library is loaded");
+
             Dictionary<string, double> scores = new Dictionary<string, double>();
             List<Task> matchTasks = new List<Task>();
 
             foreach (string sample in library.Keys)
             {
+                if (sample == null)
+                {
+                    logger.debug("ignoring null library entry");
+                    continue;
+                }
+
                 double score = Common.Util.pearsonLibraryMatch(spectrum, library[sample], smooth: !PlatformUtil.transformerLoaded, leftTrim: settings.leftTrim);
                 logger.info($"{sample} score: {score}");
                 scores[sample] = score;

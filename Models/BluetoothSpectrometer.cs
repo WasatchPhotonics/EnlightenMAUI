@@ -36,8 +36,6 @@ public class BluetoothSpectrometer : Spectrometer
     const int EXTENDED_SEM_TIMEOUT = 5000;
     const int SEM_TIMEOUT = 150;
 
-    public delegate void ToastNotification(string msg);
-    public event ToastNotification notifyToast;
     public event EventHandler<Spectrometer> DisconnectTriggered;
 
     // Singleton
@@ -88,7 +86,7 @@ public class BluetoothSpectrometer : Spectrometer
         reset();
     }
 
-    public override void disconnect()
+    public override void disconnect(bool sendInvoke = true)
     {
         logger.debug("Spectrometer.disconnect: start");
         laserEnabled = false;
@@ -367,7 +365,7 @@ public class BluetoothSpectrometer : Spectrometer
         genericReturned = false;
 
         logger.debug($"Spectrometer.readEEPROMAsync: requestEEPROMSubpage: page 5, offset 0");
-        byte[] request = { 0xff, 0x01, 0, (byte)5, 0 };
+        byte[] request = { 0xff, 0x01, 0, (byte)0, 0 };
         bool ok = await writeGenericCharacteristic(request);
         if (!ok)
         {
@@ -378,13 +376,41 @@ public class BluetoothSpectrometer : Spectrometer
         while (!genericReturned)
             await Task.Delay(5);
 
-        PAGE_SUBFORMAT temp = (PAGE_SUBFORMAT)ParseData.toUInt8(EEPROMBuffer, 63);
+        byte format = ParseData.toUInt8(EEPROMBuffer, 63);
 
-        if (temp == PAGE_SUBFORMAT.PIXEL_CALIBRATION)
+        if (format >= 19)
         {
-            logger.debug($"Spectrometer.readEEPROMAsync: reading full EEPROM with Etalon correction");
             EEPROMBuffer = new byte[EEPROM.PAGE_LENGTH * EEPROM.MAX_PAGES];
-            readFullPixelCorrection = true;
+            EEPROMReadComplete = false;
+            EEPROMBytesRead = 0;
+            CurrentEEPROMPage = 0;
+            genericReturned = false;
+            logger.debug($"Spectrometer.readEEPROMAsync: requestEEPROMSubpage: page 8, offset 0");
+            request[3] = 8;
+            ok = await writeGenericCharacteristic(request);
+            if (!ok)
+            {
+                logger.error($"Spectrometer.readEEPROMAsync: failed to write eepromCmd(5, 0)");
+                return null;
+            }
+
+            while (!genericReturned)
+                await Task.Delay(5);
+
+            PIXEL_CALIBRATION_TYPE temp = (PIXEL_CALIBRATION_TYPE)ParseData.toUInt8(EEPROMBuffer, 39);
+
+            if (temp == PIXEL_CALIBRATION_TYPE.ETALON_CORRECTION)
+            {
+                logger.debug($"Spectrometer.readEEPROMAsync: reading full EEPROM with Etalon correction");
+                EEPROMBuffer = new byte[EEPROM.PAGE_LENGTH * EEPROM.MAX_PAGES];
+                readFullPixelCorrection = true;
+            }
+            else
+            {
+                logger.debug($"Spectrometer.readEEPROMAsync: reading limited EEPROM without Etalon correction");
+                EEPROMBuffer = new byte[EEPROM.PAGE_LENGTH * EEPROM.INITIAL_PAGES];
+                readFullPixelCorrection = false;
+            }
         }
         else
         {
@@ -392,6 +418,7 @@ public class BluetoothSpectrometer : Spectrometer
             EEPROMBuffer = new byte[EEPROM.PAGE_LENGTH * EEPROM.INITIAL_PAGES];
             readFullPixelCorrection = false;
         }
+
         EEPROMReadComplete = false;
         EEPROMBytesRead = 0;
         CurrentEEPROMPage = 0;
@@ -1188,6 +1215,8 @@ public class BluetoothSpectrometer : Spectrometer
             {
                 logger.debug($"Spectrometer.ramanModeEnabled: autoRaman -> {value}");
                 acquisitionMode = AcquisitionMode.STANDARD;
+                dark = null;
+                stretchedDark = null;
                 NotifyPropertyChanged(nameof(autoRamanEnabled));
                 NotifyPropertyChanged(nameof(autoDarkEnabled));
             }
@@ -1237,6 +1266,36 @@ public class BluetoothSpectrometer : Spectrometer
             if (laserState.laserDelayMS != value)
             {
                 laserState.laserDelayMS = value;
+                _ = syncLaserStateAsync();
+            }
+            else
+                logger.debug($"Spectrometer.laserDelayMS: already {value}");
+        }
+    }
+
+    public override ushort pwmPercent
+    {
+        get => laserState.pwmPercent;
+        set
+        {
+            if (laserState.pwmPercent != value)
+            {
+                laserState.pwmPercent = value;
+                _ = syncLaserStateAsync();
+            }
+            else
+                logger.debug($"Spectrometer.laserDelayMS: already {value}");
+        }
+    }
+
+    public override bool pwmEnabled 
+    {
+        get => laserState.pwmEnabled;
+        set
+        {
+            if (laserState.pwmEnabled != value)
+            {
+                laserState.pwmEnabled = value;
                 _ = syncLaserStateAsync();
             }
             else
@@ -1301,8 +1360,8 @@ public class BluetoothSpectrometer : Spectrometer
 
         if (!battery.isExpired)
         {
-            logger.debug("Spectrometer.updateBatteryAsync: battery state still valid, skipping");
-            return false;
+            logger.debug("Spectrometer.updateBatteryAsync: battery state still valid, but checking anyway");
+            //return false;
         }
 
         if (!paired || characteristicsByName is null)
@@ -1350,30 +1409,29 @@ public class BluetoothSpectrometer : Spectrometer
     public async Task updateRSSI()
     {
         int badSignalCount = 0;
+        int count = 0;
+        int logInterval = 5000;
+        int checkInterval = 500;
 
         while (paired)
         {
-            logger.debug("current RSSI {0}", rssi);
+            if (count % (logInterval / checkInterval) == 0)
+                logger.debug("current RSSI {0}", rssi);
             NotifyPropertyChanged("rssi");
-            await Task.Delay(500); 
-            if (rssi < -105)
+            await Task.Delay(checkInterval);
+            ++count;
+            if (rssi < RSSI_LIMIT)
             {
                 ++badSignalCount;
 
                 if (badSignalCount > MAX_BAD_SIGNAL_COUNT)
                 {
                     DisconnectTriggered.Invoke(this, this);
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        notifyToast?.Invoke("Spectrometer disconnected due to poor signal. Re-pair needed to collect data");
-                    });
+                    raiseToast("Spectrometer disconnected due to poor signal. Re-pair to collect data");
                 }
                 else if (badSignalCount > 2)
                 {
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        notifyToast?.Invoke(String.Format("Critically poor signal. Automatic disconnect in {0} seconds", (MAX_BAD_SIGNAL_COUNT - badSignalCount) / 2));
-                    });
+                    raiseToast(String.Format("Critically poor signal. Automatic disconnect in {0} seconds", (MAX_BAD_SIGNAL_COUNT - badSignalCount) / 2));
                 }
             }
             else
@@ -1416,7 +1474,7 @@ public class BluetoothSpectrometer : Spectrometer
 
         // update battery FIRST
         //logger.debug("Spectrometer.takeOneAveragedAsync: updating battery");
-        //await updateBatteryAsync();
+        await updateBatteryAsync();
 
         // for progress bar
         totalPixelsToRead = pixels; // * scansToAverage;
@@ -1483,6 +1541,7 @@ public class BluetoothSpectrometer : Spectrometer
 
         measurement.reset();
         measurement.reload(this);
+        generateStretchedPixelAxis();
 
         if (PlatformUtil.transformerLoaded && useBackgroundRemoval && (dark != null || autoDarkEnabled || autoRamanEnabled))
         {
@@ -1495,8 +1554,14 @@ public class BluetoothSpectrometer : Spectrometer
                 }
             }
 
-            double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, PlatformUtil.simpleTransformerLoaded ? true : false);
+            logger.debug("Spectrometer.takeOneAveragedAsync: about to process background");
+
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, out issueDetected, useSimple: PlatformUtil.simpleTransformerLoaded ? true : false);
             //double[] smoothedB = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, false);
+            if (issueDetected)
+                raiseToast("Corrupted memory detected. Results may be affected");
+            
             measurement.wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             stretchedDark = new double[smoothed.Length];
             measurement.rawDark = dark;
@@ -1776,13 +1841,6 @@ public class BluetoothSpectrometer : Spectrometer
     bool firstCollect = true;
     int delta = 0;
 
-    public void raiseToast(string message)
-    {
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            notifyToast?.Invoke(message);
-        });
-    }
 
     public void receivePixels(
         object sender,
@@ -1807,10 +1865,7 @@ public class BluetoothSpectrometer : Spectrometer
         logger.hexdump(data, "pixel data: ");
         if (totalPixelsRead == 0 && startPixel != 0 && pixelsInPacket < eeprom.ROIHorizStart)
         {
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                notifyToast?.Invoke("dropped packet detected");
-            });
+            raiseToast("dropped packet detected");
 
             totalPixelsRead += startPixel;
         }
@@ -1874,11 +1929,7 @@ public class BluetoothSpectrometer : Spectrometer
                 else if (data[2] == (byte)COLLECTION_FAILURE_CODES.SPECTRUM_NAK_EC_IMG_SNSR_IN_BAD_STATE)
                     failureMessage = "Spectrometer system failure, aborting";
 
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    notifyToast?.Invoke(failureMessage);
-                });
-
+                raiseToast(failureMessage);
                 await Task.Delay(1500);
 
 
@@ -1971,10 +2022,7 @@ public class BluetoothSpectrometer : Spectrometer
         }
         else
         {
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                notifyToast?.Invoke("unexpected data on receiveSpectra command");
-            });
+            raiseToast("unexpected data on receiveSpectra command");
             logger.hexdump(data, "unexpected data on receiveSpectra command: ");
         }
     }

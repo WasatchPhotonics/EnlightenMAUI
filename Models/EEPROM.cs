@@ -880,6 +880,10 @@ public class EEPROM
     {
         logger.debug("EEPROM.registerAll: start");
 
+
+        logger.debug("EEPROM.registerAll: clearing prev values");
+        viewableSettings.Clear();
+
         logger.debug("EEPROM Contents:");
         register("Model", model);
         register("serialNumber", serialNumber);

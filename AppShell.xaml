@@ -40,7 +40,7 @@
             <ShellContent x:Name="AnalysisTab" ContentTemplate="{DataTemplate local:AnalysisPage}" Route="AnalysisPage"/>
         </Tab>
         <!-- Application Settings -->
-        <Tab Title="Configuration" IsEnabled="{Binding specConnected}" Icon="Images/ico_gear.png">
+        <Tab Title="Config" IsEnabled="{Binding specConnected}" Icon="Images/ico_gear.png">
             <ShellContent x:Name="SettingsTab" ContentTemplate="{DataTemplate local:SettingsPage}" Route="SettingsPage"/>
         </Tab>
         <!-- Hardware -->
@@ -50,7 +50,7 @@
         </Tab>
         <!-- Log -->
 
-        <Tab Title="Log" Icon="Images/ico_page.png">
+        <Tab Title="Log" Icon="Images/ico_page.png" IsVisible="{Binding passwordEntered}">
             <ShellContent x:Name="LogTab" ContentTemplate="{DataTemplate local:LogPage}" Route="LogPage"/>
         </Tab>
         

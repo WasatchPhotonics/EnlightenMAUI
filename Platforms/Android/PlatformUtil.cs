@@ -363,6 +363,7 @@ internal class PlatformUtil
                 using (BinaryReader reader = new BinaryReader(fs))
                 {
                     var bytesRead = 0;
+                    var bytesTotal = 0;
 
                     int bufferSize = 1024;
                     byte[] bytes;
@@ -373,13 +374,15 @@ internal class PlatformUtil
                         {
                             buffer = reader.ReadBytes(bufferSize);
                             bytesRead = buffer.Count();
+                            bytesTotal += bytesRead;
                             tempBuffer.AddRange(buffer);
-                            //logger.info("model file {0} read {1} bytes", path, bytesRead);
                         }
 
                         while (bytesRead > 0);
 
                     }
+
+                    logger.debug("model file {0} read {1} bytes", path, bytesTotal);
                 }
 
                 modelBuffer = tempBuffer;
@@ -394,6 +397,7 @@ internal class PlatformUtil
                 using (BinaryReader reader = new BinaryReader(s))
                 {
                     var bytesRead = 0;
+                    var bytesTotal = 0;
 
                     int bufferSize = 1024;
                     byte[] bytes;
@@ -404,13 +408,15 @@ internal class PlatformUtil
                         {
                             buffer = reader.ReadBytes(bufferSize);
                             bytesRead = buffer.Count();
+                            bytesTotal += bytesRead;
                             tempBuffer.AddRange(buffer);
-                            //logger.info("model file {0} read {1} bytes", path, bytesRead);
                         }
 
                         while (bytesRead > 0);
 
                     }
+
+                    logger.debug("model file {0} read {1} bytes", path, bytesTotal);
                 }
 
                 int end = 0;
@@ -530,6 +536,7 @@ internal class PlatformUtil
     async static Task findUserFilesDeeper(Java.IO.File folder, Spectrometer spec, Dictionary<string, Measurement> dict)
     {
         var libraryFiles = folder.ListFiles();
+        Regex csvReg = new Regex(@".*\.csv$");
 
         foreach (var libraryFile in libraryFiles)
         {
@@ -537,7 +544,7 @@ internal class PlatformUtil
             {
                 await findUserFilesDeeper(libraryFile, spec, dict);
             }
-            else
+            else if (csvReg.IsMatch(libraryFile.AbsolutePath))
             {
                 await addUserFile(libraryFile, spec, dict);
             }
@@ -565,21 +572,8 @@ internal class PlatformUtil
 
     public static string getFileName(string name)
     {
-        string temp = name.Split('/').Last();
-        string[] parts = temp.Split('.');
-        StringBuilder sb = new StringBuilder();
-        foreach (var part in parts)
-        {
-            if (sb.Length > 0 && part != parts.Last())
-                sb.Append('.');
-
-            if (part != parts.Last())
-                sb.Append(part);
-            else
-                break;
-        }
-
-        return sb.ToString();
+        // no need to reinvent the wheel...that I didn't previously know existed -TS
+        return System.IO.Path.GetFileNameWithoutExtension(name);
     }
 
     async static Task addUserFile(Java.IO.File file, Spectrometer spec, Dictionary<string, Measurement> dict)
@@ -611,7 +605,8 @@ internal class PlatformUtil
 
         if (transformerLoaded)
         {
-            double[] smoothed = ProcessBackground(m.wavenumbers, m.processed, spec.eeprom.serialNumber, spec.eeprom.avgResolution, spec.eeprom.ROIHorizStart, spec.eeprom.ROIHorizEnd);
+            bool issueDetected = false;
+            double[] smoothed = ProcessBackground(m.wavenumbers, m.processed, spec.eeprom.serialNumber, spec.eeprom.avgResolution, spec.eeprom.ROIHorizStart, spec.eeprom.ROIHorizEnd, out issueDetected);
             double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;
@@ -728,12 +723,23 @@ internal class PlatformUtil
         }
     }
 
-    public static double[] ProcessBackground(double[] wavenumbers, double[] counts, string serial, double fwhm, int roiStart, int roiEnd, bool useSimple = false)
+    public static double[] ProcessBackground(double[] wavenumbers, double[] counts, string serial, double fwhm, int roiStart, int roiEnd, out bool issueDetected, bool useSimple = false)
     {
         try
         {
             //logger.logArray("pre-processed wavenum", wavenumbers);
             //logger.logArray("pre-processed counts", counts);
+
+            if (fwhm == 0)
+            {
+                fwhm = 13.5;
+                issueDetected = true;
+            }
+            else
+            {
+                issueDetected = false;
+            }
+
 
             double[] local = new double[counts.Length];
 
@@ -829,7 +835,7 @@ internal class PlatformUtil
             //logger.logArray("rebased counts", output);
 
             output = customDeconvoluteSpectrum(targetWavenum, output, fwhm);
-            ////logger.logArray("deconvoluted counts", output);
+            //logger.logArray("deconvoluted counts", output);
 
             logger.debug("returning processed spectrum");
             return output;
@@ -837,6 +843,7 @@ internal class PlatformUtil
         }
         catch (Exception e)
         {
+            issueDetected = fwhm == 0;
             logger.debug("background process failed with exception {0}", e.Message);
             return null;
         }
@@ -1064,7 +1071,7 @@ internal class PlatformUtil
         }
 
         var npPix = np.arange(numPixelPadded);
-        var npResH = np.zeros(numPixelPadded, numPixelPadded);
+        var npResH = np.zeros(new int[] { numPixelPadded, numPixelPadded });
         foreach (var row in npPix)
         {
             int rowN = (int)row;
@@ -1129,7 +1136,9 @@ internal class PlatformUtil
             npSDP = spectrumDeconvPadded * fullSum;
             for (int j = 0; j < npSDP.size; ++j)
             {
-                if (npSDP[j] < epsilon)
+                double currVal = (double)npSDP[j].GetValue(j);
+
+                if (currVal < epsilon)
                     npSDP[j] = epsilon;
             }
 
@@ -1138,7 +1147,7 @@ internal class PlatformUtil
 
         double[] spectrumDeconv = new double[spectrum.Length];
         for (int i = 0; i < spectrum.Length; ++i)
-            spectrumDeconv[i] = npSDP[i + padPixels];
+            spectrumDeconv[i] = (double)npSDP.GetValue(i + padPixels);
 
         logger.info("decon complete");
 
@@ -1150,6 +1159,7 @@ internal class PlatformUtil
         Logger logger = Logger.getInstance();
 
         logger.info("entered deconvolution");
+        logger.debug("wn starts {0:f2} and ends {1:f2}; spectrum starts {2:f2} and ends {3:f2}. FWHM = {4:f2}", wnOut.First(), wnOut.Last(), spectrum.First(), spectrum.Last(), fwhm);
 
         double padWidth = 3;
         int maxIterations = 25;
@@ -1158,6 +1168,8 @@ internal class PlatformUtil
         {
             wavenumberPerPixel[i] = wnOut[i] - wnOut[i - 1];
         }
+
+        logger.debug("wavenum per pixel = {0}", wavenumberPerPixel.Average());
 
         double avgPixelFWHM = fwhm / wavenumberPerPixel.Average();
         int padPixels = (int)Math.Ceiling(padWidth * avgPixelFWHM);
@@ -1413,7 +1425,7 @@ internal class PlatformUtil
     {
         if (autoSavePath != null)
         {
-            logger.debug($"getAutoSavePath: returning previous {userLibraryPath}");
+            logger.debug($"getAutoSavePath: returning previous {autoSavePath}");
             return autoSavePath;
         }
 
@@ -1429,7 +1441,7 @@ internal class PlatformUtil
         }
 
         var today = DateTime.Now.ToString("yyyy-MM-dd");
-        var todayDir = Path.Join(docDir, today);
+        var todayDir = Path.Join(docDir, "Enlighten", today);
 
         if (!writeable(todayDir))
         {
@@ -1477,6 +1489,11 @@ internal class PlatformUtil
         Java.IO.File initial = new Java.IO.File(path);
         unzipPath = Path.Join(unzipPath, initial.Name.Split('.')[0]);
 
+        if (Path.Exists(unzipPath))
+        {
+            System.IO.Directory.Delete(unzipPath, true);
+        }
+
         await Unzip(path,unzipPath);
         Java.IO.File unzipped = new Java.IO.File(unzipPath);
 
@@ -1494,7 +1511,9 @@ internal class PlatformUtil
                             SimpleCSVParser parser = new SimpleCSVParser();
                             Stream s = System.IO.File.OpenRead(file.AbsolutePath);
                             StreamReader sr = new StreamReader(s);
-                            await parser.parseStream(s, tag: file.Name);
+
+                            //await parser.parseStream(s, tag: file.Name);
+                            await parser.parseStream(s, tag: file.Name, ignoreVignette: true);
 
                             AgnosticSimpleMeasurement asm = new AgnosticSimpleMeasurement();
                             asm.data = new Tuple<List<double>, List<double>>(parser.wavenumbers, parser.intensities);
@@ -1588,6 +1607,13 @@ internal class PlatformUtil
         else
         {
             var cacheDirs = Platform.AppContext.GetExternalFilesDirs(null);
+            
+            /*
+            string cachePath = Path.Join(AndrApp.Application.Context.GetExternalFilesDir(AndrOS.Environment.DirectoryDocuments).Path, "Enlighten");
+            Java.IO.File cacheFolder = new Java.IO.File(cachePath);
+            var cacheDirs = cacheFolder?.ListFiles();
+            */
+
             Java.IO.File libraryFolder = null;
 
             if (!skipSearch)
@@ -1644,7 +1670,7 @@ internal class PlatformUtil
                 {
                     try
                     {
-                        await loadCSV(libraryFile, originalRaws, library, strictParse: skipSearch);
+                        await loadCSV(libraryFile, originalRaws, library, strictParse: skipSearch, ignoreVignette: true);
                     }
                     catch (Exception e)
                     {
@@ -1721,7 +1747,7 @@ internal class PlatformUtil
         return libraryFolder;
     }
 
-    static async Task loadCSV(Java.IO.File file, Dictionary<string, double[]> originalRaws, Dictionary<string, Measurement> library, bool strictParse = false)
+    static async Task loadCSV(Java.IO.File file, Dictionary<string, double[]> originalRaws, Dictionary<string, Measurement> library, bool strictParse = false, bool ignoreVignette = false)
     {
         logger.info("start loading library file from {0}", file.AbsolutePath);
 
@@ -1730,7 +1756,8 @@ internal class PlatformUtil
         SimpleCSVParser parser = new SimpleCSVParser();
         Stream s = System.IO.File.OpenRead(file.AbsolutePath);
         StreamReader sr = new StreamReader(s);
-        await parser.parseStream(s, strictParse, tag: file.Name);
+        await parser.parseStream(s, strictParse, tag: file.Name, ignoreVignette: ignoreVignette);
+        //await parser.parseStream(s, strictParse, tag: file.Name, ignoreVignette: false);
 
         Measurement m = new Measurement();
         m.wavenumbers = parser.wavenumbers.ToArray();
@@ -1773,7 +1800,8 @@ internal class PlatformUtil
 
         if (false)
         {
-            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500, out issueDetected);
             double[] wavenumbers = Enumerable.Range(400, smoothed.Length).Select(x => (double)x).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;
@@ -1788,7 +1816,9 @@ internal class PlatformUtil
 
         else
         {
-            double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, m.processed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
+            //double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, m.processed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
+            double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, PlatformUtil.outputLength).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
+
             double[] newIntensities = Wavecal.mapWavenumbers(m.wavenumbers, m.processed, wavenumbers);
 
             Measurement updated = new Measurement();
@@ -1856,7 +1886,8 @@ internal class PlatformUtil
 
         if (false)
         {
-            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500, out issueDetected);
             double[] wavenumbers = Enumerable.Range(400, smoothed.Length).Select(x => (double)x).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;
@@ -1924,7 +1955,8 @@ internal class PlatformUtil
 
         if (PlatformUtil.transformerLoaded)
         {
-            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500, out issueDetected);
             double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, PlatformUtil.outputLength).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;
@@ -1983,7 +2015,8 @@ internal class PlatformUtil
 
         if (PlatformUtil.transformerLoaded)
         {
-            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500);
+            bool issueDetected = false;
+            double[] smoothed = PlatformUtil.ProcessBackground(m.wavenumbers, m.processed, "", 14, 200, 2500, out issueDetected);
             double[] wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
             Measurement updated = new Measurement();
             updated.wavenumbers = wavenumbers;

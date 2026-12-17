@@ -1,4 +1,5 @@
-﻿using EnlightenMAUI.Common;
+﻿using Accord.Collections;
+using EnlightenMAUI.Common;
 using EnlightenMAUI.Models;
 using EnlightenMAUI.Platforms;
 //using Android.Hardware.Usb;
@@ -12,6 +13,9 @@ using Plugin.BLE.Abstractions.EventArgs;
 using Plugin.BLE.Abstractions.Exceptions;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Timers;
+using static Microsoft.Maui.ApplicationModel.Permissions;
 
 namespace EnlightenMAUI.ViewModels;
 
@@ -70,6 +74,9 @@ public class BluetoothViewModel : INotifyPropertyChanged
     Spectrometer spec;
     Logger logger = Logger.getInstance();
 
+    public delegate void ToastNotification(string msg);
+    public event ToastNotification notifyToast;
+
     // so the ViewModel can float-up messages to the View for display
     public delegate void UserNotification(string title, string message, string button);
     public event UserNotification notifyUser;
@@ -77,6 +84,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
     public BluetoothViewModel()
     {
         logger.debug("BVM.ctor: start");
+        notifyToast += (string msg) => EnlightenMAUI.Common.Util.toast(msg);
 
         logger.debug("BVM.ctor: configuring BLE logger");
         Plugin.BLE.Abstractions.Trace.TraceImplementation = logger.ble;
@@ -130,6 +138,9 @@ public class BluetoothViewModel : INotifyPropertyChanged
         scanUSBCmd = new Command(() => { _ = doUSBScanAsync(); });
         connectCmd = new Command(() => { _ = doConnectOrDisconnectAsync(); });
         connectUSBCmd = new Command(() => { _ = doConnectOrDisconnectUSBAsync(); });
+        
+        // TO-DO: add back possibly for revised reconnect logic
+        //Spectrometer.disconnectComplete += bvm_triggeredDisconnect;
 
         logger.debug("BVM.ctor: initial disconnection");
         Task<bool> task = doDisconnectAsync(true);
@@ -154,7 +165,9 @@ public class BluetoothViewModel : INotifyPropertyChanged
     {
         if (spec != null && spec is BluetoothSpectrometer)
         {
-            (spec as BluetoothSpectrometer).raiseToast("Bluetooth® LE connection lost. Re-pair needed to collect data");
+            //var parameters = new ConnectParameters(autoConnect: true, forceBleTransport: true);
+            //bleDevice.device.UpdateConnectionParameters(parameters);
+            spec.raiseToast("Bluetooth® LE connection lost. Re-pair needed to collect data");
             await doDisconnectAsync(true);
         }
     }
@@ -311,7 +324,8 @@ public class BluetoothViewModel : INotifyPropertyChanged
     {
         get
         {
-            if (BLEDevice.paired)
+            if (spec != null && spec.paired)
+            //if (BLEDevice.paired)
                 return "#ba0a0a";
             // else if (ble.Adapter.IsScanning)
             //     return "#eee";
@@ -398,7 +412,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
             if (!success)
             {
                 logger.error("BVM.doScanAsync: can't obtain Location permission");
-                notifyUser("Permissions", "Can't obtain Location permission", "Ok");
+                notifyUser("Permissions", "Can't obtain Location permission. Bluetooth will not function without Location turned on", "Ok");
                 return false;
             }
             logger.debug("BVM.doScanAsync: all permissions granted");
@@ -443,7 +457,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
         ////////////////////////////////////////////////////////////////////////
 
         // Historically, Location permission is required to use BLE.
-        PermissionStatus status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+        PermissionStatus status = await Permissions.RequestAsync<Permissions.Bluetooth>();
         if (status != PermissionStatus.Granted)
         {
             logger.error("ENLIGHTEN requires LocationWhenInUse permission to use Bluetooth.");
@@ -474,8 +488,45 @@ public class BluetoothViewModel : INotifyPropertyChanged
 
         status = await Permissions.RequestAsync<Permissions.StorageRead>();
         if (status != PermissionStatus.Granted)
-
             logger.debug("ENLIGHTEN requires StorageRead permission to load spectra.");
+
+        /*
+        try
+        {
+            Location location = await Geolocation.Default.GetLastKnownLocationAsync();
+            if (location == null)
+            {
+                logger.debug($"Location poke failed to return");
+                return false;
+            }
+
+        }
+        catch (Exception fnsEx)
+        {
+            // Handle not supported on device exception
+            logger.debug($"Location poke failed with exception {fnsEx.Message}");
+            return false;
+        }
+        logger.debug("Location poke succeeded");
+        */
+
+        /*
+        catch (FeatureNotEnabledException fneEx)
+        {
+            // Handle not enabled on device exception
+            return false;
+        }
+        catch (PermissionException pEx)
+        {
+            // Handle permission exception
+            return false;
+        }
+        catch (Exception ex)
+        {
+            // Unable to get location
+            return false;
+        }
+        */
 
         /*
         try
@@ -500,7 +551,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
     // Connect Button
     ////////////////////////////////////////////////////////////////////////
 
-    public string buttonConnectText { get => BLEDevice.paired ? "Disconnect" : "Connect"; }
+    public string buttonConnectText { get => spec != null && spec.paired ? "Disconnect" : "Connect"; }
 
     public bool buttonConnectEnabled 
     { 
@@ -565,28 +616,42 @@ public class BluetoothViewModel : INotifyPropertyChanged
     
     private async Task<bool> doConnectOrDisconnectUSBAsync()
     {
-        bool ok = await PlatformUSB.doConnectOrDisconnectUSBAsync(spec, (pct) => showSpectrometerConnectionProgress(pct));
+        bool ok = true;
 
-        if (ok)
+        if (spec == null || !spec.paired)
         {
-            logger.info("BVM.doConnectOrDisconnectUSBAsync: successfully connected to USB device");
-            spec = USBSpectrometer.getInstance();
-            logger.info("BVM.doConnectOrDisconnectUSBAsync: spec is valid {0}, spec is paired {1}", spec != null, spec != null && spec.paired);
-            spec.paired = true;
+            ok = await PlatformUSB.doConnectOrDisconnectUSBAsync(spec, (pct) => showSpectrometerConnectionProgress(pct));
 
-            if (spec != null && spec.paired)
+            if (ok)
             {
-                logger.debug("invoking new connection");
-                if (Spectrometer.NewConnection != null)
-                    Spectrometer.NewConnection.Invoke(this, spec);
-                connectionProgress = 1;
-                buttonConnectEnabled = true;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(connectButtonBackgroundColor)));
-                Settings.getInstance().spec = spec;
-                await Shell.Current.GoToAsync("//ScopePage");
-                connectionProgress = 0;
-                return ok;
+                logger.info("BVM.doConnectOrDisconnectUSBAsync: successfully connected to USB device");
+                spec = USBSpectrometer.getInstance();
+                logger.info("BVM.doConnectOrDisconnectUSBAsync: spec is valid {0}, spec is paired {1}", spec != null, spec != null && spec.paired);
+                spec.paired = true;
+
+                if (spec != null && spec.paired)
+                {
+                    logger.debug("invoking new connection");
+                    if (Spectrometer.NewConnection != null)
+                        Spectrometer.NewConnection.Invoke(this, spec);
+                    connectionProgress = 1;
+                    buttonConnectEnabled = true;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(connectButtonBackgroundColor)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(buttonConnectText)));
+                    Settings.getInstance().spec = spec;
+                    await Shell.Current.GoToAsync("//ScopePage");
+                    connectionProgress = 0;
+                    return ok;
+                }
+                else if (spec != null)
+                {
+                    await doDisconnectAsync(false);
+                }
             }
+        }
+        else if (spec != null)
+        {
+            ok = await doDisconnectAsync(false);
         }
 
         return ok;
@@ -594,6 +659,8 @@ public class BluetoothViewModel : INotifyPropertyChanged
 
     async Task<bool> doDisconnectAsync(bool isBluetooth)
     {
+        buttonConnectEnabled = false;
+
         logger.debug("BVM.doDisconnectAsync: attempting to disconnect");
         if (spec == null)
             spec = BluetoothSpectrometer.getInstance();
@@ -620,7 +687,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
                     logger.debug("BVM.doDisconnectAsync: attempting to disconnect spec.bleDevice.device");
                     var device = (spec as BluetoothSpectrometer).bleDevice.device;
                     (spec as BluetoothSpectrometer).bleDevice = null;
-                    adapter.DisconnectDeviceAsync(device).Start();
+                    await adapter.DisconnectDeviceAsync(device);
                 }
                 else
                 {
@@ -633,13 +700,64 @@ public class BluetoothViewModel : INotifyPropertyChanged
                 Console.WriteLine($"BVM.doDisconnectAsync: caught exception while disconnecting: {ex.Message}");
             }
 
+            await Task.Delay(500);
+
+            buttonConnectEnabled = true;
             logger.debug("BVM.doDisconnectAsync: done");
             BLEDevice.paired = false;
+        }
+        else
+        {
+            await Task.Delay(500);
+            buttonConnectEnabled = true;
         }
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(connectButtonBackgroundColor)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(buttonConnectText)));
         return true;
+    }
+
+    private async void bvm_triggeredDisconnect(object sender, Spectrometer e)
+    {
+        if (spec == null)
+            spec = BluetoothSpectrometer.getInstance();
+
+        if (spec == null || !(spec is BluetoothSpectrometer))
+            return;
+
+        if (bleDevice is null && (spec as BluetoothSpectrometer).bleDevice is null)
+        {
+            logger.error("BVM.doDisconnectAsync: attempt to disconnect without bleDevice");
+            BLEDevice.paired = false;
+        }
+
+        try
+        {
+            if (!((spec as BluetoothSpectrometer).bleDevice is null))
+            {
+                // See https://github.com/xabre/xamarin-bluetooth-le/issues/311
+                // I'm getting an exception but looking at the rpi it works
+                // Using await hangs infinitely here though
+                logger.debug("BVM.doDisconnectAsync: attempting to disconnect spec.bleDevice.device");
+                var device = (spec as BluetoothSpectrometer).bleDevice.device;
+                (spec as BluetoothSpectrometer).bleDevice = null;
+                await adapter.DisconnectDeviceAsync(device);
+            }
+            else
+            {
+                logger.debug("BVM.doDisconnectAsync: attempting to disconnect bleDevice.device");
+                await adapter.DisconnectDeviceAsync(bleDevice.device);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"BVM.doDisconnectAsync: caught exception while disconnecting: {ex.Message}");
+        }
+
+        await Task.Delay(500);
+
+        logger.debug("BVM.doDisconnectAsync: done");
+        BLEDevice.paired = false;
     }
 
     /*
@@ -677,12 +795,19 @@ public class BluetoothViewModel : INotifyPropertyChanged
             try
             {
                 // Step 5: actually try to connect
-                logger.debug($"BVM.doConnectAsync[Step 5]: calling adapter.ConnectToDeviceAsync"); 
-                var parameters = new ConnectParameters(autoConnect: true, forceBleTransport: true);
+                logger.debug($"BVM.doConnectAsync[Step 5]: calling adapter.ConnectToDeviceAsync");
+
+                //auto connect seems to be causing more problems than its worth, so turned off for now (may put it in settings)
+                var parameters = new ConnectParameters(autoConnect: false, forceBleTransport: true); //, connectionParameterSet: conn);
                 await adapter.ConnectToDeviceAsync(bleDevice.device, parameters);
 
                 // Step 5a: verify connection
                 logger.debug($"BVM.doConnectAsync[Step 5a]: verifying connection");
+                if (adapter.ConnectedDevices.Count == 0)
+                {
+                    await ExponentialBackoffRetryConnect(parameters);
+                }
+
                 foreach (var d in adapter.ConnectedDevices)
                 {
                     if (d == bleDevice.device)
@@ -709,7 +834,16 @@ public class BluetoothViewModel : INotifyPropertyChanged
             }
 
             if (!success)
+            {
+                buttonConnectEnabled = true;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(connectButtonBackgroundColor)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(buttonConnectText)));
+
+                logger.debug("BVM.doConnectAsync: done, failed");
+                notifyToast("Bluetooth® LE failed for unknown reasons. Try again");
+                
                 return logger.error($"BVM.doConnectAsync: failed connection to {bleDevice.name}");
+            }
 
             logger.info($"BVM.doConnectAsync: successfully connected to {bleDevice.name}");
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(connectButtonBackgroundColor)));
@@ -810,6 +944,7 @@ public class BluetoothViewModel : INotifyPropertyChanged
 
             if (isAPI9((spec as BluetoothSpectrometer).bleDeviceInfo.softwareRevision))
             {
+                logger.debug("bluetooth spectrometer identified as API9");
                 Spectrometer tempSpec = API9BLESpectrometer.getInstance();
                 (tempSpec as API9BLESpectrometer).bleDevice = (spec as BluetoothSpectrometer).bleDevice;
                 spec = tempSpec;
@@ -817,11 +952,14 @@ public class BluetoothViewModel : INotifyPropertyChanged
             }
             else if (isAPI6((spec as BluetoothSpectrometer).bleDeviceInfo.softwareRevision))
             {
+                logger.debug("bluetooth spectrometer identified as API6");
                 Spectrometer tempSpec = API6BLESpectrometer.getInstance();
                 (tempSpec as API6BLESpectrometer).bleDevice = (spec as BluetoothSpectrometer).bleDevice;
                 spec = tempSpec;
                 spec.showConnectionProgress += showSpectrometerConnectionProgress;
             }
+            else
+                logger.debug("bluetooth spectrometer identified as latest API");
 
             foreach (var pair in characteristicsByName)
             {
@@ -929,6 +1067,29 @@ public class BluetoothViewModel : INotifyPropertyChanged
         logger.debug("BVM.doConnectAsync: done");
         return true;
     }
+
+    int maxRetrySeconds = 10;
+
+    async Task ExponentialBackoffRetryConnect(ConnectParameters parameters)
+    {
+        int delayMS = 50;
+        bool done = false;
+        Stopwatch stopwatch = Stopwatch.StartNew();
+
+        while (!done && stopwatch.Elapsed.Seconds < maxRetrySeconds)
+        {
+            await adapter.ConnectToDeviceAsync(bleDevice.device, parameters);
+            if (adapter.ConnectedDevices.Count == 0)
+                await Task.Delay(delayMS);
+            else
+                done = true;
+
+            delayMS *= 2;
+        }
+
+        stopwatch.Stop();
+    }
+
 
     private async void BluetoothViewModel_DisconnectTriggered(object sender, Spectrometer e)
     {

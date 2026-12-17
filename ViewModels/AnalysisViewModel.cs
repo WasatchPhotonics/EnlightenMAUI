@@ -32,7 +32,7 @@ namespace EnlightenMAUI.ViewModels
         List<string> userSpectra = new List<string>();
 
         Logger logger = Logger.getInstance();
-        UserLibrary userLibrary = UserLibrary.getInstance();
+        LocalArchive userLibrary = LocalArchive.getInstance();
         public Library library;
         public Spectrometer spec;
         static AnalysisViewModel instance = null; 
@@ -62,6 +62,7 @@ namespace EnlightenMAUI.ViewModels
             importCmd = new Command(() => { _ = ImportLibrary(); });
             exportCmd = new Command(() => { _ = ExportLibrary(); });
             saveCmd = new Command(() => { _ = doSave(); });
+            renameCmd = new Command(() => { _ = RenameSpectrum(); });
             addCmd = new Command(() => { _ = doAdd(); });
             correctionCmd = new Command(() => { _ = changeCorrection(); });
             retryCmd = new Command(() => { _ = triggerReanalyze(); });
@@ -109,6 +110,8 @@ namespace EnlightenMAUI.ViewModels
             shareCmd = new Command(() => { _ = ShareSpectrum(); });
             importCmd = new Command(() => { _ = ImportLibrary(); });
             exportCmd = new Command(() => { _ = ExportLibrary(); });
+            saveCmd = new Command(() => { _ = doSave(); });
+            renameCmd = new Command(() => { _ = RenameSpectrum(); });
             addCmd = new Command(() => { _ = doAdd(); });
             correctionCmd = new Command(() => { _ = changeCorrection(); });
             retryCmd = new Command(() => { _ = triggerReanalyze(); });
@@ -135,6 +138,7 @@ namespace EnlightenMAUI.ViewModels
         public Command shareCmd { get; private set; }
         public Command addCmd { get; private set; }
         public Command saveCmd { get; private set; }
+        public Command renameCmd { get; private set; }
         public Command correctionCmd { get; private set; }
         public Command exportCmd { get; private set; }
         public Command importCmd { get; private set; }
@@ -367,6 +371,8 @@ namespace EnlightenMAUI.ViewModels
             matchString = instance.matchString;
             scoreString = instance.scoreString;
             spectrumLabel = instance.spectrumLabel;
+            savedID = instance.savedID;
+            spectrumID = instance.spectrumID;
             _matchFound = instance.matchFound;
             _compLibrary = instance.compLibrary;
             libraryReady = instance.libraryReady;
@@ -419,10 +425,10 @@ namespace EnlightenMAUI.ViewModels
             {
                 if (e.PropertyName == nameof(saveViewModel.toBeSaved) && saveViewModel.toBeSaved)
                 {
-                    spec.measurement.filename = saveViewModel.saveName + ".csv";
-                    spec.measurement.notes = saveViewModel.notes;
-                    library.addSampleToLibrary(saveViewModel.saveName, spec.measurement);
-                    var ok = await spec.measurement.saveAsync(true);
+                    Measurement m = library.addSampleToLibrary(saveViewModel.saveName, spec.measurement);
+                    m.filename = saveViewModel.saveName + ".csv";
+                    m.notes = saveViewModel.notes;
+                    var ok = await m.saveAsync(true);
                     if (ok)
                     {
                         notifyToast?.Invoke($"{saveViewModel.saveName} added to library");
@@ -539,13 +545,29 @@ namespace EnlightenMAUI.ViewModels
                     logger.info("trying to import {0}", result.FullPath);
                     if (library is WPLibrary)
                     {
-                        (library as WPLibrary).importLibrary(result.FullPath);
+                        bool dataAdded = await (library as WPLibrary).importLibrary(result.FullPath);
+
+                        if (dataAdded)
+                        {
+                            MainThread.BeginInvokeOnMainThread(() =>
+                            {
+                                notifyToast?.Invoke("Library import completed successfully");
+                            });
+                        }
+                        else
+                        {
+                            MainThread.BeginInvokeOnMainThread(() =>
+                            {
+                                notifyToast?.Invoke("Library import failed: all compounds already in library");
+                            });
+                        }
                     }
                 }
             }
             catch (Exception ex)
             {
                 // The user canceled or something went wrong
+                notifyToast?.Invoke("Library import failed for unknown reason");
             }
 
 
@@ -573,6 +595,14 @@ namespace EnlightenMAUI.ViewModels
             }
         }
 
+        async Task RenameSpectrum()
+        {
+            // do the actual work to change file if needed, and then reset values...
+
+            savedID = spectrumID;
+            await lastMeas.renameSpectrum(spectrumID);
+            IDUnsaved = false;
+        }
 
         private async void ExportPopup_Closed(object sender, EventArgs e)
         {
@@ -580,12 +610,15 @@ namespace EnlightenMAUI.ViewModels
             {
                 logger.debug("export save triggered");
                 List<string> paths = new List<string>();
+                List<Measurement> ms = new List<Measurement>();
                 foreach (var entries in spvm.selections)
                 {
                     if (entries.selected)
                     {
                         if (userLibrary.userSpectra.ContainsKey(entries.name))
                             paths.Add(userLibrary.userSpectra[entries.name]);
+                        if (userLibrary.library.ContainsKey(entries.name))
+                            ms.Add(userLibrary.library[entries.name]);
                     }
                 }
 
@@ -595,7 +628,14 @@ namespace EnlightenMAUI.ViewModels
 
                     if (paths.Count == 1)
                     {
-                        string pathname = Path.Join(savePath, paths[0] + ".csv");
+                        string pathname = Path.Join(savePath, spvm.exportName + ".csv");
+                        if (!System.IO.File.Exists(pathname))
+                        {
+                            Measurement m = ms[0];
+                            await m.saveAsync(spvm.exportName); 
+                            pathname = Path.Join(savePath, m.filename);
+                        }
+                        
                         try
                         {
                             await Share.Default.RequestAsync(new ShareFileRequest
@@ -666,8 +706,11 @@ namespace EnlightenMAUI.ViewModels
         {
             bool usingRemovalAxis = (spec.measurement.dark != null || spec.autoDarkEnabled || spec.autoRamanEnabled);
             if (sample != null)
-            spectrumLabel = $"Spectrum {sample.specCount}";
-
+            {
+                spectrumLabel = $"Spectrum {sample.specCount}";
+                savedID = sample.measurementID;
+                spectrumID = savedID;
+            }
             double scaleFactor = 1;
 
             lastMeas = sample;
@@ -957,6 +1000,42 @@ namespace EnlightenMAUI.ViewModels
             }
         }
         string _spectrumLabel = "Spectrum 0";
+
+        public bool IDUnsaved
+
+        {
+            get { return _IDUnsaved; }
+            set
+            {
+                _IDUnsaved = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IDUnsaved)));
+            }
+        }
+        bool _IDUnsaved = false;
+
+        public string spectrumID
+        {
+            get
+            {
+                return _spectrumID;
+            }
+            set
+            {
+                _spectrumID = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(spectrumID)));
+                if (_spectrumID != savedID)
+                {
+                    IDUnsaved = true;
+                }
+                else
+                {
+                    IDUnsaved = false;
+                }
+            }
+        }
+        string _spectrumID = "Spectrum 0";
+        string savedID = "";
+
 
         ////////////////////////////////////////////////////////////////////////
         // X-Axis

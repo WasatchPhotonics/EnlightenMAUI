@@ -1,15 +1,38 @@
-﻿using System;
+﻿using CommunityToolkit.Maui.Converters;
+using EnlightenMAUI.Common;
+using EnlightenMAUI.Platforms;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
-using CommunityToolkit.Maui.Converters;
-using EnlightenMAUI.Common;
-using EnlightenMAUI.Platforms;
 
 namespace EnlightenMAUI.Models
 {
+    class UInt40
+    {
+        public ushort LSW { get; private set; }
+        public ushort MidW { get; private set; }
+        public byte MSB { get; private set; }
+        public byte[] buf { get; private set; }
+
+        public UInt40(UInt64 value)
+        {
+            // if we have to do this twice, make a UInt40 class
+            const UInt64 max = (((UInt64)1) << 40) - 1;
+            if (value > max)
+                throw new ArgumentOutOfRangeException();
+
+            LSW = (ushort)(value & 0xffff);         // least-significant word
+            MidW = (ushort)((value >> 16) & 0xffff); // next-least significant word
+            MSB = (byte)(value >> 32);              // most-significant byte
+
+            buf = new byte[1];
+            buf[0] = MSB;
+        }
+    }
+
     public class USBSpectrometer : Spectrometer
     {
         public const byte HOST_TO_DEVICE = 0x40;
@@ -62,12 +85,26 @@ namespace EnlightenMAUI.Models
             //instance.connect();
         }
 
-        public override void disconnect()
+        public override void disconnect(bool sendInvoke = true)
         {
+            laserEnabled = false;
             usbWrapper.disconnect();
             paired = false;
             logger.info("closed usb device");
-            disconnectComplete.Invoke(this, this);
+            if (sendInvoke)
+                disconnectComplete.Invoke(this, this);
+        }
+
+        public void silentDisconnect() => disconnect(false);
+
+        public async Task reconnect()
+        {
+            bool ok = await PlatformUSB.doConnectOrDisconnectUSBAsync(null, null);
+            if (ok)
+            {
+                paired = true;
+                NewConnection.Invoke(this, USBSpectrometer.getInstance());
+            }
         }
 
         public async Task<bool> initAsync()
@@ -270,6 +307,50 @@ namespace EnlightenMAUI.Models
             }
         }
 
+        public override bool pwmEnabled
+        {
+            get => _pwmEnabled;
+            set
+            {
+                if (value !=  _pwmEnabled)
+                    sendCmd(Opcodes.SET_LASER_MOD_ENABLE, (ushort)((_pwmEnabled = value) ? 1 : 0));
+                if (pwmPercent == 1000 && value)
+                    pwmPercent = 100;
+            }
+        }
+        bool _pwmEnabled = false;
+
+        public override ushort pwmPercent 
+        {
+            get => _pwmPercent;
+            set
+            {
+                if (value != _pwmPercent)
+                {
+                    if (value >= 100)
+                    {
+                        _pwmPercent = 100;
+                    }
+                    else
+                        _pwmPercent = value;
+
+                    UInt64 periodUS = 1000;
+                    UInt64 widthUS = (UInt64)(_pwmPercent * 10);
+
+                    UInt40 val = new UInt40(periodUS);
+                    if (!periodInit)
+                        sendCmd(Opcodes.SET_LASER_MOD_PERIOD, val.LSW, val.MidW, val.buf);
+                    periodInit = true;
+
+                    UInt40 valWidth = new UInt40(widthUS);
+                    sendCmd(Opcodes.SET_LASER_MOD_PULSE_WIDTH, valWidth.LSW, valWidth.MidW, valWidth.buf);
+                }
+            }
+        }
+        //starting as marker value to make sure we set to full power when PWM is initially enabled at 100%
+        ushort _pwmPercent = 1000;
+        bool periodInit = false;
+
         async Task syncParams()
         {
             byte[] buf = await getCmdAsync(Opcodes.GET_INTEGRATION_TIME, 3, fullLen: 6);
@@ -351,14 +432,14 @@ namespace EnlightenMAUI.Models
 
         public override bool laserEnabled
         {
-            get => laserState.enabled;
+            get => _usbLaserEnabled;
             set
             {
                 logger.debug($"laserEnabled.set: setting {value}");
                 if (laserState.enabled != value)
                 {
                     var buf = isARM ? new byte[8] : new byte[0];
-                    sendCmd(Opcodes.SET_LASER_ENABLE, (ushort)((laserState.enabled = value) ? 1 : 0), buf: buf);
+                    sendCmd(Opcodes.SET_LASER_ENABLE, (ushort)((laserState.enabled = _usbLaserEnabled = value) ? 1 : 0), buf: buf);
                     laserState.enabled = value;
                     NotifyPropertyChanged();
                 }
@@ -367,6 +448,7 @@ namespace EnlightenMAUI.Models
                 logger.debug("laserEnabled.set: done");
             }
         }
+        bool _usbLaserEnabled = false;
 
         public override byte laserWarningDelaySec
         {
@@ -421,6 +503,8 @@ namespace EnlightenMAUI.Models
                 {
                     logger.debug($"Spectrometer.ramanModeEnabled: autoRaman -> {value}");
                     acquisitionMode = AcquisitionMode.STANDARD;
+                    dark = null;
+                    stretchedDark = null;
                     NotifyPropertyChanged(nameof(autoRamanEnabled));
                     NotifyPropertyChanged(nameof(autoDarkEnabled));
                 }
@@ -502,9 +586,15 @@ namespace EnlightenMAUI.Models
             return pages;
         }
 
+        public const string BATTERY_5BYTE_MIN_VER = "1_0_66_1";
+
         internal override async Task<bool> updateBatteryAsync(bool extendedTimeout = false)
         {
-            uint tmp = Unpack.toUint(await getCmd2Async(Opcodes.GET_BATTERY_STATE, 3));
+            int len = 3;
+            if (Util.compareVersions(BATTERY_5BYTE_MIN_VER, firmwareRevision) >= 0)
+                len = 5;
+
+            uint tmp = Unpack.toUint(await getCmd2Async(Opcodes.GET_BATTERY_STATE, len));
             battery.parse(tmp);
 
             return true;
@@ -538,6 +628,7 @@ namespace EnlightenMAUI.Models
 
             measurement.reset();
             measurement.reload(this);
+            generateStretchedPixelAxis();
 
             if (PlatformUtil.transformerLoaded && useBackgroundRemoval && (dark != null || autoDarkEnabled || autoRamanEnabled))
             {
@@ -550,7 +641,10 @@ namespace EnlightenMAUI.Models
                     }
                 }
 
-                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd);
+                bool issueDetected = false;
+                double[] smoothed = PlatformUtil.ProcessBackground(wavenumbers, spectrum, eeprom.serialNumber, eeprom.avgResolution, eeprom.ROIHorizStart, eeprom.ROIHorizEnd, out issueDetected);
+                if (issueDetected)
+                    raiseToast("Corrupted memory detected. Results may be affected");
                 measurement.wavenumbers = Enumerable.Range(PlatformUtil.outputStart, smoothed.Length).Select(x => (double)x * PlatformUtil.outputSpacing).ToArray();
                 stretchedDark = new double[smoothed.Length];
                 measurement.rawDark = dark;
@@ -635,6 +729,11 @@ namespace EnlightenMAUI.Models
                     logger.debug("new endtime estimate via param sync {0}", endTime.ToString("hh:mm:ss.fff"));
                 }
             }
+            else if (buffer[1] == (byte)AUTO_RAMAN_PROGRESS_STATE.AUTO_RAMAN_TOP_LVL_FSM_STATE_SPEC_AVG_WITH_LASER_OFF)
+            {
+                _usbLaserEnabled = false;
+                NotifyPropertyChanged(nameof(laserEnabled));
+            }
             else if (buffer[1] == (byte)AUTO_RAMAN_PROGRESS_STATE.AUTO_RAMAN_TOP_LVL_FSM_STATE_DONE)
             {
                 acqDone = true;
@@ -679,6 +778,62 @@ namespace EnlightenMAUI.Models
             return result;
         }
 
+        public override string deviceName { get => eeprom.serialNumber; }
+        public override string manufacturerName { get => "Wasatch Photonics"; }
+
+        public override string firmwareRevision
+        {
+            get
+            {
+                const Opcodes op = Opcodes.GET_FIRMWARE_REVISION;
+                byte[] buf = getCmd(op, 4);
+                if (buf is null)
+                    return "ERROR";
+                string s = "";
+                for (int i = 3; i >= 0; i--)
+                {
+                    s += String.Format("{0}", buf[i]);
+                    if (i > 0)
+                        s += ".";
+                }
+                return firmwareRevision_ = s;
+            }
+        }
+
+        public override string fpgaRevision
+        {
+            get
+            {
+                const Opcodes op = Opcodes.GET_FPGA_REVISION;
+                byte[] buf = getCmd(op, 7);
+                if (buf is null)
+                    return "UNKNOWN";
+                string s = "";
+                for (uint i = 0; i < 7; i++)
+                    s += (char)buf[i];
+                return fpgaRevision_ = s.TrimEnd();
+            }
+        }
+
+        public override string bleRevision
+        {
+            get
+            {
+                const Opcodes op = Opcodes.GET_BLE_FW_VER_INFO;
+                byte[] buf = getCmd2(op, 32);
+                if (buf is null)
+                    return "UNKNOWN";
+                string s = "";
+                for (uint i = 0; i < buf.Length; i++)
+                {
+                    if (buf[i] == 0)
+                        break;
+                    s += (char)buf[i];
+                }
+                return bleRevision_ = s.TrimEnd();
+            }
+        }
+
 
 
         protected override async Task<double[]> takeOneAsync(bool disableLaserAfterFirstPacket, bool extendedTimeout = false)
@@ -715,6 +870,8 @@ namespace EnlightenMAUI.Models
             {
                 byte[] autoParams = packAutoRamanParameters();
                 bool autoOk = await sendCmdAsync(Opcodes.SET_ACQUIRE_AUTO_RAMAN, 0, buf: autoParams);
+                _usbLaserEnabled = true;
+                NotifyPropertyChanged(nameof(laserEnabled));
                 if (autoOk)
                 {
                     logger.debug("auto raman params and trigger set successfully");

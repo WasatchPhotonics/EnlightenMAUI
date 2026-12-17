@@ -50,7 +50,18 @@ public class Settings : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(matchThreshold)));
         }
     }
-    float _matchThreshold = 0.6f;
+    float _matchThreshold = 0.65f;
+    public float fastMatchThreshold
+    {
+        get => _fastMatchThreshold;
+        set
+        {
+            logger.info("setting fast match thresh to {0:f2}", value);
+            _fastMatchThreshold = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(fastMatchThreshold)));
+        }
+    }
+    float _fastMatchThreshold = 0.7f;
     public int snrThreshold
     {
         get => _snrThreshold;
@@ -160,7 +171,14 @@ public class Settings : INotifyPropertyChanged
         if (spec == null || !spec.paired)
             spec = USBSpectrometer.getInstance();
 
+        checkEEPROMCacheStatus();
+
         setConfigurationFromFile();
+    }
+
+    async Task checkEEPROMCacheStatus()
+    {
+        unitHasEEPROMCache = await spec.checkCachedEEPROM();
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -300,6 +318,12 @@ public class Settings : INotifyPropertyChanged
         File.WriteAllText(pathname, text);
     }
 
+    public async Task<bool> deleteEEPROMCache()
+    {
+        await spec.deleteCachedEEPROM();
+        return !(await spec.checkCachedEEPROM());
+    }
+
 
     internal async Task setConfigurationFromFile()
     {
@@ -320,7 +344,8 @@ public class Settings : INotifyPropertyChanged
                 }
             }
 
-            matchThreshold = (float)json.MatchThereshold;
+            matchThreshold = (float)json.MatchThreshold;
+            fastMatchThreshold = (float)json.FastMatchThreshold;
             snrThreshold = json.SNRThreshold;
             leftTrim = json.LeftTrim;
 
@@ -341,6 +366,7 @@ public class Settings : INotifyPropertyChanged
             await updateConfigFile();
         }
 
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(fastMatchThreshold)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(matchThreshold)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(snrThreshold)));
         initialized = true;
@@ -380,7 +406,8 @@ public class Settings : INotifyPropertyChanged
 
         jtw.closeBlock();
 
-        jtw.writePair("MatchThereshold", matchThreshold, null);
+        jtw.writePair("MatchThreshold", matchThreshold, null);
+        jtw.writePair("FastMatchThreshold", fastMatchThreshold, null);
         jtw.writePair("SNRThreshold", snrThreshold);
         jtw.writePair("LeftTrim", leftTrim);
         jtw.writePair("specCount", specCount);
@@ -393,6 +420,20 @@ public class Settings : INotifyPropertyChanged
     ////////////////////////////////////////////////////////////////////////
     // Authentication
     ////////////////////////////////////////////////////////////////////////
+
+    public string enteredPassword
+    {
+        get
+        {
+            return _enteredPassword;
+        }
+        set
+        {
+            _enteredPassword = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(enteredPassword)));
+        }
+    }
+    string _enteredPassword;
 
     // This exposes Production Quality Control (test/verification) operations
     // normally not exposed to the end-user.
@@ -429,6 +470,17 @@ public class Settings : INotifyPropertyChanged
         }
     }
     bool _advancedModeEnabled = true;
+
+    public bool unitHasEEPROMCache
+    {
+        get => _unitHasEEPROMCache;
+        set
+        {
+            _unitHasEEPROMCache = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(unitHasEEPROMCache)));
+        }
+    }
+    bool _unitHasEEPROMCache = false;
 
     public int specCount = -1;
     public DateTime lastTime = DateTime.MinValue;

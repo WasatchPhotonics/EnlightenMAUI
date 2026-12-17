@@ -16,7 +16,8 @@ namespace EnlightenMAUI.ViewModels
     public class PersistentSettings
     {
         public Dictionary<string, AutoRamanParameters> AutoParameters;
-        public double  MatchThereshold;
+        public double  MatchThreshold;
+        public double FastMatchThreshold;
         public int SNRThreshold;
         public int LeftTrim;
         public string lastSpecDate;
@@ -51,12 +52,16 @@ namespace EnlightenMAUI.ViewModels
         Spectrometer spec = BluetoothSpectrometer.getInstance();
         Logger logger = Logger.getInstance();
         bool initialized = false;
+        public delegate void ToastNotification(string msg);
+        public event ToastNotification notifyToast;
 
         public ObservableCollection<string> paramSets
         {
             get => _paramSets;
         }
-            
+
+        public Command deleteEEPROMCacheCmd { get; private set; }
+
         static ObservableCollection<string> _paramSets = new ObservableCollection<string>()
         {
             "Default",
@@ -99,19 +104,17 @@ namespace EnlightenMAUI.ViewModels
         {
             get
             {
-                return _enteredPassword;
+                return settings.enteredPassword;
             }
             set
             {
-                _enteredPassword = value;
-                _passwordCorrect = _enteredPassword == UNLOCK_PASSWORD;
+                settings.enteredPassword = value;
+                _passwordCorrect = settings.enteredPassword == UNLOCK_PASSWORD;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(enteredPassword)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(passwordCorrect)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(passwordIncorrect)));
             }
         }
-        string _enteredPassword;
-
 
         const string UNLOCK_PASSWORD = "wasatch";
         public bool passwordCorrect
@@ -160,7 +163,7 @@ namespace EnlightenMAUI.ViewModels
         public SettingsViewModel()
         {
             // the watchdog REALLY needs to be controlled by EEPROM, but this is a bandaid for testing
-            if (spec.laserState.payloadLength < 8)
+            if (spec != null && spec.laserState.payloadLength < 8)
                 laserWatchdogTimeoutSec = 254;
             else
                 laserWatchdogTimeoutSec = 300;
@@ -176,6 +179,8 @@ namespace EnlightenMAUI.ViewModels
 
             Spectrometer.NewConnection += handleNewSpectrometer;
             settings.ConfigLoaded += Settings_ConfigLoaded;
+            deleteEEPROMCacheCmd = new Command(() => { _ = deleteEEPROMCache(); });
+            checkEEPROMCacheStatus();
 
             if (settings.initialized)
                 initialized = true;
@@ -183,9 +188,29 @@ namespace EnlightenMAUI.ViewModels
             //setConfigurationFromFile();
         }
 
+        async Task<bool> deleteEEPROMCache()
+        {
+            //Logger.getInstance().info("triggered EEPROM count");
+            bool isDeleted = await settings.deleteEEPROMCache();
+
+            if (isDeleted)
+            {
+                unitHasEEPROMCache = false;
+                notifyToast($"EEPROM cache for {spec.eeprom.serialNumber} has been deleted");
+            }
+            else
+            {
+                notifyToast($"EEPROM cache deletion failed");
+            }
+
+            return isDeleted;
+        }
+
+
         private void Settings_ConfigLoaded(object sender, Settings e)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(snrThreshold)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(fastMatchThreshold)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(matchThreshold)));
             initialized = true;
         }
@@ -193,9 +218,13 @@ namespace EnlightenMAUI.ViewModels
         void handleNewSpectrometer(object sender, Spectrometer e)
         {
             spec = e;
+            pwmEnabled = false;
+            checkEEPROMCacheStatus();
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(integrationTimeMS)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(gainDb)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(scansToAverage)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmPercent)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmPercS)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(useHorizontalROI)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(autoDarkEnabled)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(autoRamanEnabled)));
@@ -208,6 +237,11 @@ namespace EnlightenMAUI.ViewModels
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(verticalROIStartLine)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(verticalROIStopLine)));
 
+        }
+
+        async Task checkEEPROMCacheStatus()
+        {
+            unitHasEEPROMCache = await spec.checkCachedEEPROM();
         }
 
 
@@ -289,6 +323,30 @@ namespace EnlightenMAUI.ViewModels
                     spec.scansToAverage = value;
             }
         }
+
+        public bool pwmEnabled
+        {
+            get => spec.pwmEnabled;
+            set
+            {
+                spec.pwmEnabled = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmEnabled)));
+            }
+
+        }
+
+        public ushort pwmPercent
+        {
+            get => spec.pwmPercent;
+            set
+            {
+                spec.pwmPercent = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmPercent)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(pwmPercS)));
+            }
+        }
+
+        public string pwmPercS => pwmPercent.ToString();
 
         ////////////////////////////////////////////////////////////////////////
         // misc acquisition parameters
@@ -403,6 +461,18 @@ namespace EnlightenMAUI.ViewModels
             }
         }
 
+        public decimal fastMatchThreshold
+        {
+            get => (decimal)settings.fastMatchThreshold;
+            set
+            {
+                settings.fastMatchThreshold = (float)value;
+                Preferences.Set("fastMatchThreshold", (float)value);
+                if (initialized)
+                    updateConfigFile();
+            }
+        }
+
         public int snrThreshold
         {
             get => settings.snrThreshold;
@@ -505,6 +575,17 @@ namespace EnlightenMAUI.ViewModels
                 Preferences.Set("autoSave", value);
             }
         }
+
+        public bool unitHasEEPROMCache
+        {
+            get => settings.unitHasEEPROMCache;
+            set
+            {
+                settings.unitHasEEPROMCache = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(unitHasEEPROMCache)));
+            }
+        }
+
 
         ////////////////////////////////////////////////////////////////////////
         // Authentication 

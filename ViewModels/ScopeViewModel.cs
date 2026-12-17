@@ -116,7 +116,7 @@ public class ScopeViewModel : INotifyPropertyChanged
 
         if (settings.initialized)
         {
-            if (settings.specCount > 0)
+            if (settings.specCount >= 0)
                 spec.measurement.specCount = settings.specCount;
         }
 
@@ -152,9 +152,13 @@ public class ScopeViewModel : INotifyPropertyChanged
         if (spec != null && spec.paired)
         {
             if (spec is USBSpectrometer || spec is BluetoothSpectrometer || spec is API9BLESpectrometer)
+            {
+                logger.debug("spectrometer IDd as supporting auto raman");
                 spec.autoRamanEnabled = true;
+            }
             else
             {
+                logger.debug("spectrometer IDd as NOT supporting auto raman, disabling into standard mode");
                 spec.autoRamanEnabled = false;
                 spec.autoDarkEnabled = false;
             }
@@ -199,7 +203,7 @@ public class ScopeViewModel : INotifyPropertyChanged
             }
             */
 
-            Task.Run(() => findUserFiles());
+            //Task.Run(() => findUserFiles());
         }
 
         settings.checkHighLevel();
@@ -214,7 +218,7 @@ public class ScopeViewModel : INotifyPropertyChanged
 
     private void Settings_ConfigLoaded(object sender, Settings e)
     {
-        if (settings.specCount > 0) 
+        if (settings.specCount >= 0) 
         spec.measurement.specCount = settings.specCount;
     }
 
@@ -222,7 +226,7 @@ public class ScopeViewModel : INotifyPropertyChanged
     {
         if (spec != null && spec.paired)
         {
-            spec.disconnectComplete += ScopeViewMoldel_disconnectComplete;
+            Spectrometer.disconnectComplete += ScopeViewMoldel_disconnectComplete;
             // spectrometer will not try to fire unless collection parameters are confirmed set here
             logger.debug("initialization routine started");
             bool ok = await spec.initializeCollectionParams();
@@ -273,7 +277,11 @@ public class ScopeViewModel : INotifyPropertyChanged
         {
             logger.info("returned from library match function with result {0}", result);
 
-            if (result.Item2 >= settings.matchThreshold)
+            float thresh = settings.matchThreshold;
+            if (AnalysisViewModel.getInstance().currentParamSet == "Faster")
+                thresh = settings.fastMatchThreshold;
+
+            if (result.Item2 >= thresh)
             {
                 matchCompound = result.Item1;
                 matchResult = String.Format("{0} : {1:f2}", result.Item1, result.Item2);
@@ -379,7 +387,7 @@ public class ScopeViewModel : INotifyPropertyChanged
                 Settings.getInstance().library = library;
             });
             library.LoadFinished += Library_LoadFinished;
-            findUserFiles();
+            //findUserFiles();
         }
 
         logger.debug("finished loading library in refresh");
@@ -428,7 +436,19 @@ public class ScopeViewModel : INotifyPropertyChanged
         logger.debug("spectrometer refresh: initialization in another thread");
 
         if (spec != null && spec.paired)
-            spec.autoRamanEnabled = true;
+        {
+            if (spec is USBSpectrometer || spec is BluetoothSpectrometer || spec is API9BLESpectrometer)
+            {
+                logger.debug("spectrometer IDd as supporting auto raman");
+                spec.autoRamanEnabled = true;
+            }
+            else
+            {
+                logger.debug("spectrometer IDd as NOT supporting auto raman, disabling into standard mode");
+                spec.autoRamanEnabled = false;
+                spec.autoDarkEnabled = false;
+            }
+        }
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(paired)));
 
@@ -447,7 +467,7 @@ public class ScopeViewModel : INotifyPropertyChanged
 
     private async void Library_LoadFinished(object sender, Library e)
     {
-        if (!settings.library.loadSucceeded)
+        if (settings.library == null || !settings.library.loadSucceeded)
             notifyToast?.Invoke("Issue loading library, make sure phone is paired to correct unit");
         else
             AnalysisViewModel.getInstance().libraryReady = true;
@@ -477,7 +497,7 @@ public class ScopeViewModel : INotifyPropertyChanged
 
             foreach (string sample in library.samples)
             {
-                if (!fullLibraryOverlayStatus.ContainsKey(sample))
+                if (sample != null && fullLibraryOverlayStatus != null && !fullLibraryOverlayStatus.ContainsKey(sample))
                 {
                     fullLibraryOverlayStatus.Add(sample, false);
                     overlaysViewModel.selections.Add(new SelectionMetadata(sample, false));
@@ -1181,6 +1201,8 @@ public class ScopeViewModel : INotifyPropertyChanged
             notifyToast?.Invoke("Error reading spectrum");
         }
 
+        if (spec is USBSpectrometer) 
+            await spec.updateBatteryAsync();
         updateBatteryProperties();
         acquisitionProgress = 0;
         isRefreshing = false;
@@ -1191,6 +1213,15 @@ public class ScopeViewModel : INotifyPropertyChanged
             doMatchAsync();
         else
         {
+            if (!PlatformUtil.transformerLoaded)
+                logger.debug("No match because transformer has not loaded");
+            
+            if (!spec.performMatch)
+                logger.debug("No match because matching for spec turned off");
+
+            logger.debug("Has dark: {0}, Auto-Raman Enabled: {1}, Auto-Dark Enabled: {2}", spec.dark != null, spec.autoRamanEnabled, spec.autoDarkEnabled);
+            
+
             if (settings.autoSave)
                 await spec.measurement.saveAsync(autoSave: true);
             if (runPSCorrection)
@@ -1353,6 +1384,9 @@ public class ScopeViewModel : INotifyPropertyChanged
 
         bool usingRemovalAxis = (spec.measurement.dark != null || spec.autoDarkEnabled || spec.autoRamanEnabled);
 
+        logger.debug("Left trim set at {0}, using removal axis? {1}", settings.leftTrim, usingRemovalAxis ? "Yes" : "No");
+        logger.debug("Removal Axis Breakdown: Has dark: {0}, Auto-Raman Enabled: {1}, Auto-Dark Enabled: {2}", spec.dark != null, spec.autoRamanEnabled, spec.autoDarkEnabled);
+
         int skipCount = 0;
         if (!usingRemovalAxis)
         {
@@ -1369,6 +1403,7 @@ public class ScopeViewModel : INotifyPropertyChanged
             }
         }
 
+        logger.debug("Skipping {0} pixels", skipCount);
         intensities = intensities.Skip(skipCount).ToArray();
         pixels = pixels - (uint)skipCount;
 
@@ -1376,16 +1411,18 @@ public class ScopeViewModel : INotifyPropertyChanged
         {
             xAxis = null;
             if (xAxisName == "Wavelength")
-                xAxis = spec.wavelengths;
+                xAxis = spec.measurement.wavelengths.Skip(skipCount).ToArray();
             else if (xAxisName == "Wavenumber")
             {
-                if (usingRemovalAxis)
-                    xAxis = spec.measurement.wavenumbers.Skip(skipCount).ToArray();
-                else
-                    xAxis = spec.wavenumbers.Skip(skipCount).ToArray();
+                xAxis = spec.measurement.wavenumbers.Skip(skipCount).ToArray();
             }
             else
+            {
+                if (spec.stretchedXAxisPixels != null)
+                xAxis = spec.stretchedXAxisPixels;
+                else
                 xAxis = spec.xAxisPixels;
+            }
 
             logger.debug($"SVM.refreshChartData: using x-axis {xAxisName}");
             if (intensities is null || xAxis is null || xAxis.Length == 0)
@@ -1396,6 +1433,9 @@ public class ScopeViewModel : INotifyPropertyChanged
 
             logger.info("populating ChartData");
             var updateChartData = new ObservableCollection<ChartDataPoint>();
+
+            logger.debug("Processed array length: {0},Intensity array length: {1}, xAxis array length {2}", spec.measurement.processed.Length, intensities.Length, xAxis.Length);
+            logger.debug("Spectrometer ROI {0}-{1}", spec.eeprom.ROIHorizStart, spec.eeprom.ROIHorizEnd);
 
             int pxLo = -1;
             int pxHi = -1;
@@ -1429,6 +1469,7 @@ public class ScopeViewModel : INotifyPropertyChanged
             }
 
             //oldChartData.Clear();
+            logger.debug($"refreshChartData: pxLo {pxLo}, Hi {pxHi}, about to retrieve axis values");
 
             xAxisMinimum = xAxis[pxLo];
             xAxisMaximum = xAxis[pxHi];
@@ -1436,7 +1477,7 @@ public class ScopeViewModel : INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            logger.debug($"refreshChartData: caught exception {ex}");
+            logger.error($"refreshChartData: caught exception {ex}");
         }
         logger.debug("refreshChartData: done");
     }
@@ -1794,7 +1835,11 @@ public class ScopeViewModel : INotifyPropertyChanged
         {
             logger.info("returned from library match function with result {0}", result);
 
-            if (result.Item2 >= settings.matchThreshold)
+            float thresh = settings.matchThreshold;
+            if (AnalysisViewModel.getInstance().currentParamSet == "Faster")
+                thresh = settings.fastMatchThreshold;
+
+            if (result.Item2 >= thresh)
             {
                 matchCompound = result.Item1;
                 matchResult = String.Format("{0} : {1:f2}", result.Item1, result.Item2);
